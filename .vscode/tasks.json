@@ -10,21 +10,29 @@
     {
       "label": "flutter: analyze",
       "type": "shell",
-      "command": "flutter analyze",
+      "command": "dart analyze packages apps",
       "problemMatcher": []
     },
     {
       "label": "flutter: test",
       "type": "shell",
       "command": "flutter test",
-      "group": { "kind": "test", "isDefault": true },
-      "problemMatcher": []
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}/packages/osongo_core"
+      }
     },
     {
       "label": "sql: test",
       "type": "shell",
       "command": "npm install; npm test",
-      "options": { "cwd": "${workspaceFolder}/tool/sql_test" },
+      "options": {
+        "cwd": "${workspaceFolder}/tool/sql_test"
+      },
       "problemMatcher": []
     }
   ]

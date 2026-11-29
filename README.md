@@ -1,8 +1,26 @@
 # OsonGo — barchasi bir ilovada
 
-Ovqat, ustalar, magazinlar va yetkazib berishni birlashtirgan super-ilova.
-**Flutter + Riverpod + GoRouter + Supabase.** Bitta kod bazasidan uchta ilova
-yig'iladi: mijoz, hamkor va Super Admin.
+Ovqat, ustalar, magazinlar va yetkazib berish ekotizimi.
+**Flutter + Riverpod + GoRouter + Supabase.** Oltita alohida ilova; hammasi
+bitta Supabase bazasi orqali bir-biri bilan ishlaydi.
+
+| Ilova | Kim uchun | Papka | Android ID |
+|---|---|---|---|
+| **OsonGo** | Mijozlar | `apps/customer` | `uz.osongo.app` |
+| **OsonGo Restoran** | Restoran egalari | `apps/restaurant` | `uz.osongo.restaurant` |
+| **OsonGo Magazin** | Magazin egalari | `apps/shop` | `uz.osongo.shop` |
+| **OsonGo Usta** | Ustalar | `apps/master` | `uz.osongo.master` |
+| **OsonGo Kuryer** | Kuryerlar | `apps/courier` | `uz.osongo.courier` |
+| **OsonGo Admin** | Super Admin | `apps/admin` | `uz.osongo.admin` |
+
+**Ilovalar qanday bog'langan:** mijoz buyurtma beradi → restoran yoki magazin
+uni qabul qilib tayyorlaydi → kuryer olib ketib yetkazadi → mijoz holatni
+jonli kuzatadi. Mijoz ustani chaqiradi → usta so'rovni bajaradi. Admin
+hammasini tasdiqlaydi va kuzatadi. Ma'lumot almashuvi Supabase orqali
+(Realtime va RPC), har kim faqat o'ziga ruxsat etilganini ko'radi (RLS).
+
+Hisob qaysi ilovaga tegishli bo'lsa, faqat o'sha ilovaga kiradi; boshqasiga
+kirsa, qaysi ilovani o'rnatish kerakligi aytiladi.
 
 | Bosh sahifa | Restoranlar | Ustalar | Magazinlar | Kuzatuv |
 |---|---|---|---|---|
@@ -29,7 +47,7 @@ yig'iladi: mijoz, hamkor va Super Admin.
 
 ## Imkoniyatlar
 
-### Mijoz (`lib/main_customer.dart`)
+### Mijoz (`apps/customer`)
 
 - Restoranlar va taomlar, magazinlar va mahsulotlar, bitta savat va buyurtma.
 - Ustalar: yo'nalish bo'yicha tanlash, qo'ng'iroq, uyga chaqirish.
@@ -37,7 +55,7 @@ yig'iladi: mijoz, hamkor va Super Admin.
 - Mahsulot va xizmat buyurtmalari tarixi, baholash, shikoyat.
 - Xabarlar, hudud tanlash, sevimli do'konlar.
 
-### Hamkor (`lib/main_partner.dart`)
+### Hamkorlar (`apps/restaurant`, `apps/shop`, `apps/master`, `apps/courier`)
 
 | Rol | Panel | Imkoniyatlar |
 |---|---|---|
@@ -48,7 +66,7 @@ yig'iladi: mijoz, hamkor va Super Admin.
 
 Har bir hamkor tekshiruv uchun hujjat yuklaydi va admin xabarlarini oladi.
 
-### Super Admin (`lib/main_admin.dart`)
+### Super Admin (`apps/admin`)
 
 | Modul | Vazifasi |
 |---|---|
@@ -76,37 +94,43 @@ Android Studio, Supabase loyihasi.
 ```bash
 git clone https://github.com/oyatillosadullayev55-u/FoodGO.git
 cd FoodGO
-flutter pub get
+flutter pub get        # barcha ilovalar uchun bir marta (pub workspace)
 ```
 
 ### VS Code
 
 Papkani oching, **Run and Debug** (`Ctrl+Shift+D`) bo'limida konfiguratsiyani
-tanlang: *Mijoz · Chrome*, *Hamkor · Chrome*, *Super Admin · Chrome* yoki
-Android variantlari. Test va tahlil: **Terminal → Run Task**.
+tanlang: har bir ilova uchun *Chrome* va *Android* varianti bor
+(masalan, *Kuryer · Android*). Test va tahlil: **Terminal → Run Task**.
 
 ### Terminal
 
 ```bash
-# Veb
-flutter run -d chrome -t lib/main_customer.dart
-flutter run -d chrome -t lib/main_partner.dart
-flutter run -d chrome -t lib/main_admin.dart
-
-# Android
-flutter run --flavor customer -t lib/main_customer.dart
-flutter run --flavor partner  -t lib/main_partner.dart
-flutter run --flavor admin    -t lib/main_admin.dart
+cd apps/customer          # yoki restaurant, shop, master, courier, admin
+flutter run               # ulangan telefon yoki emulyator
+flutter run -d chrome     # veb
 ```
+
+APK (kichik, protsessor bo'yicha bo'lingan):
+
+```bash
+cd apps/courier
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+```
+
+Zamonaviy telefonlar uchun `app-arm64-v8a-release.apk`, eski telefonlar uchun
+`app-armeabi-v7a-release.apk`. Imzo kaliti barcha ilovalar uchun bitta: repo
+ildizidagi `key.properties` (gitga kirmaydi); bo'lmasa debug kalit ishlatiladi.
 
 ### Supabase manzili
 
-Standart qiymat [`lib/core/constants/env.dart`](lib/core/constants/env.dart) da.
+Standart qiymat [`env.dart`](packages/osongo_core/lib/core/constants/env.dart) da.
 O'z loyihangiz uchun `env.example.json` dan `env.json` yarating (u gitga
 kirmaydi):
 
 ```bash
-flutter run -d chrome -t lib/main_customer.dart --dart-define-from-file=env.json
+cd apps/customer
+flutter run -d chrome --dart-define-from-file=../../env.json
 ```
 
 ## Ma'lumotlar bazasi
@@ -156,9 +180,10 @@ Bekor qilingan yoki rad etilgan buyurtmada ombor qoldig'i qaytariladi.
 ## Testlar
 
 ```bash
-flutter analyze
+dart analyze packages apps
+cd packages/osongo_core
 flutter test                      # logika va barcha asosiy ekranlar
-cd tool/sql_test
+cd ../../tool/sql_test
 npm install
 npm test                          # SQL va ruxsatlar (xotiradagi Postgres)
 ```
@@ -173,28 +198,29 @@ npm test                          # SQL va ruxsatlar (xotiradagi Postgres)
 ## Arxitektura
 
 ```
-lib/
-├── main_customer.dart · main_partner.dart · main_admin.dart
-├── core/            router, tema, umumiy widgetlar (ui.dart), yordamchilar
-├── models/          buyurtma, do'kon, mahsulot, marketplace modellari
-├── repositories/    Supabase bilan ishlash (UI to'g'ridan-to'g'ri so'rov yubormaydi)
-└── features/
-    ├── auth/        kirish, rol bo'yicha yo'naltirish
-    ├── customer/    bosh sahifa, katalog, ustalar, savat, buyurtmalar
-    ├── restaurant/  restoran va magazin paneli
-    ├── master/      usta paneli
-    ├── courier/     kuryer paneli
-    ├── partner/     hamkor panellarining umumiy qismi
-    ├── marketplace/ umumiy providerlar
-    └── admin/       Super Admin
-supabase/            SQL va Edge Function
-tool/                SQL testlari, ikonka generatori
+apps/                 oltita ilova: har birida faqat main.dart, ikonka, nom
+│                     va platforma sozlamalari (android, ios, web)
+├── customer/  restaurant/  shop/  master/  courier/  admin/
+packages/osongo_core/ umumiy kod: barcha ekranlar, dizayn, modellar, Supabase
+├── lib/core/         router (har ilova uchun routes_*.dart), tema, widgetlar
+├── lib/models/       buyurtma, do'kon, mahsulot, marketplace modellari
+├── lib/repositories/ Supabase bilan ishlash
+├── lib/features/     auth, customer, restaurant, master, courier, admin ...
+├── assets/           rasmlar va logotip
+└── test/             logika va ekran testlari
+supabase/             SQL va Edge Function
+tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
 ```
+
+- Har bir ilova faqat o'z yo'llarini (`routes_<ilova>.dart`) ulaydi, shuning
+  uchun boshqa ilovalarning ekranlari uning APK'siga kirmaydi.
+- Ilova nomi, ID'si va rangi [`tool/apps.json`](tool/apps.json) da.
+  O'zgartirgach: `python tool/setup_apps.py` va `python tool/generate_icons.py`.
 
 - Magazin `restaurants` jadvalida `kind = 'shop'` bilan saqlanadi, shuning
   uchun savat, buyurtma, kuryer va daromad oqimi restoran bilan umumiy.
 - Oddiy admin modullari bitta tavsifdan quriladi
-  ([`features/admin/resources.dart`](lib/features/admin/resources.dart)):
+  ([`resources.dart`](packages/osongo_core/lib/features/admin/resources.dart)):
   yangi jadval boshqaruvi uchun `AdminResource` qo'shish kifoya.
 
 ## Xavfsizlik
@@ -224,7 +250,7 @@ tool/                SQL testlari, ikonka generatori
 - Kuryer joylashuvi faqat panel ochiq turganda yuboriladi (fon rejimi yo'q).
 - Daromad buyurtma **yaratilgan** sana bo'yicha guruhlanadi.
 - Profil sahifasidagi "OsonGo Club" ballari va ba'zi menyu bandlari namuna.
-- iOS flavorlari sozlanmagan.
+- iOS imzo va bundle ID sozlanmagan (Xcode'da qilinadi).
 
 Qo'shimcha: [kirish va email sozlamalari](docs/AUTH.md) ·
-[uchta ilova haqida](APPS.md)
+[ilovalar ro'yxati](tool/apps.json)

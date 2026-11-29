@@ -1,0 +1,23 @@
+name: osongo_courier
+description: "Kuryerlar uchun: yetkazish vazifalari, xarita va daromad."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  osongo_core:
+    path: ../../packages/osongo_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

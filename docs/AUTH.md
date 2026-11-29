@@ -35,7 +35,8 @@ Havola to'g'ri ochilishi uchun **Authentication → URL Configuration** bo'limid
 ilovani LAN manzilida ishga tushiring:
 
 ```bash
-flutter run -d chrome -t lib/main_customer.dart --web-hostname 0.0.0.0 --web-port 8088
+cd apps/customer
+flutter run -d chrome --web-hostname 0.0.0.0 --web-port 8088
 ```
 
 ## SMTP

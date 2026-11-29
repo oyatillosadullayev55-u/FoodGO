@@ -6,42 +6,90 @@
       "request": "launch",
       "type": "dart",
       "deviceId": "chrome",
-      "program": "lib/main_customer.dart"
+      "cwd": "apps/customer",
+      "program": "lib/main.dart"
     },
     {
-      "name": "Hamkor · Chrome",
+      "name": "Restoran · Chrome",
       "request": "launch",
       "type": "dart",
       "deviceId": "chrome",
-      "program": "lib/main_partner.dart"
+      "cwd": "apps/restaurant",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Magazin · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/shop",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Usta · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/master",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Kuryer · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/courier",
+      "program": "lib/main.dart"
     },
     {
       "name": "Super Admin · Chrome",
       "request": "launch",
       "type": "dart",
       "deviceId": "chrome",
-      "program": "lib/main_admin.dart"
+      "cwd": "apps/admin",
+      "program": "lib/main.dart"
     },
     {
       "name": "Mijoz · Android",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main_customer.dart",
-      "args": ["--flavor", "customer"]
+      "cwd": "apps/customer",
+      "program": "lib/main.dart"
     },
     {
-      "name": "Hamkor · Android",
+      "name": "Restoran · Android",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main_partner.dart",
-      "args": ["--flavor", "partner"]
+      "cwd": "apps/restaurant",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Magazin · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/shop",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Usta · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/master",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Kuryer · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/courier",
+      "program": "lib/main.dart"
     },
     {
       "name": "Super Admin · Android",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main_admin.dart",
-      "args": ["--flavor", "admin"]
+      "cwd": "apps/admin",
+      "program": "lib/main.dart"
     }
   ]
 }

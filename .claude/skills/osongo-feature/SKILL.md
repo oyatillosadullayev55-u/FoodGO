@@ -5,8 +5,11 @@ description: OsonGo Flutter ilovasiga yangi ekran, funksiya, model, repository, 
 
 # OsonGo'da yangi funksiya qo'shish
 
-Bitta kod bazasi, uchta ilova: **mijoz**, **hamkor**, **admin**
-(`lib/main_*.dart`). Stack: Flutter, Riverpod 3, GoRouter, Supabase.
+Oltita alohida ilova (`apps/customer`, `restaurant`, `shop`, `master`,
+`courier`, `admin`) va ularning umumiy paketi `packages/osongo_core`. Ilovada
+faqat `main.dart` va platforma sozlamalari bor; barcha kod paketda. Quyidagi
+`lib/` va `test/` yo'llari `packages/osongo_core/` ichida.
+Stack: Flutter, Riverpod 3, GoRouter, Supabase.
 
 Avval funksiya qaysi ilovaga tegishli ekanini aniqlang, so'ng eng o'xshash
 mavjud sahifani o'qib, o'sha uslubni takrorlang.

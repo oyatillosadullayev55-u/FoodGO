@@ -1,16 +1,19 @@
 ---
 name: osongo-check
-description: OsonGo'da o'zgarishlarni tekshirish, testlarni yurgizish, ilovani ishga tushirish yoki APK yig'ish kerak bo'lganda ishlating. Use before saying work is done, and to run or build the customer, partner and admin apps.
+description: OsonGo'da o'zgarishlarni tekshirish, testlarni yurgizish, ilovani ishga tushirish yoki APK yig'ish kerak bo'lganda ishlating. Use before saying work is done, and to run or build the six apps (customer, restaurant, shop, master, courier, admin).
 ---
 
 # OsonGo: tekshirish, ishga tushirish, yig'ish
 
-## Tekshiruv (loyiha ildizidan)
+## Tekshiruv
 
 ```bash
-flutter analyze
-flutter test
+dart analyze packages apps        # loyiha ildizidan
+cd packages/osongo_core
+flutter test                      # umumiy kod va barcha ekranlar
 ```
+
+Ilovaning o'z testi (nomi va yo'llari): `cd apps/<ilova> && flutter test`.
 
 Ikkalasi ham toza o'tishi kerak. Xato bo'lsa, natijasini ayting; testni
 o'chirib yoki lintni `ignore` qilib yashirmang.
@@ -26,7 +29,8 @@ npm test
 SQL testlari xotiradagi Postgres'da ishlaydi, haqiqiy Supabase'ga ulanmaydi.
 O'tkazib yuborilgan bo'lsa, buni aytib o'ting.
 
-UI o'zgargan bo'lsa, skrinshot olib ko'ring (`build/screenshots/`):
+UI o'zgargan bo'lsa, `packages/osongo_core` ichida skrinshot olib ko'ring
+(`packages/osongo_core/build/screenshots/`):
 
 ```bash
 flutter test --dart-define=SCREENSHOTS=true
@@ -34,29 +38,31 @@ flutter test --dart-define=SCREENSHOTS=true
 
 ## Ishga tushirish
 
-```bash
-# Veb
-flutter run -d chrome -t lib/main_customer.dart
-flutter run -d chrome -t lib/main_partner.dart
-flutter run -d chrome -t lib/main_admin.dart
+Oltita ilova: `apps/customer`, `restaurant`, `shop`, `master`, `courier`,
+`admin`. Bog'liqliklar ildizda bir marta o'rnatiladi (`flutter pub get`).
 
-# Android
-flutter run --flavor customer -t lib/main_customer.dart
-flutter run --flavor partner  -t lib/main_partner.dart
-flutter run --flavor admin    -t lib/main_admin.dart
+```bash
+cd apps/courier
+flutter run               # telefon yoki emulyator
+flutter run -d chrome     # veb
 ```
 
 O'z Supabase loyihasi uchun `env.example.json` dan `env.json` yarating va
-`--dart-define-from-file=env.json` qo'shing. `env.json`, `key.properties` va
+`--dart-define-from-file=../../env.json` qo'shing. `env.json`, `key.properties` va
 keystore fayllari gitga kirmaydi.
 
 ## APK
 
 ```bash
-flutter build apk --release --flavor customer -t lib/main_customer.dart
+cd apps/customer
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 ```
 
-`partner` va `admin` uchun flavor va `-t` ni birga almashtiring.
-iOS flavorlari sozlanmagan.
+Natija: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` (zamonaviy
+telefonlar) va `app-armeabi-v7a-release.apk` (eski telefonlar). Imzo kaliti
+ildizdagi `key.properties`; bo'lmasa debug kalit.
+
+Ilova nomi, ID yoki rangi o'zgarsa: `tool/apps.json` ni tahrirlab,
+`python tool/setup_apps.py` va `python tool/generate_icons.py`.
 
 CI sozlamasi: `.github/workflows/ci.yml`.

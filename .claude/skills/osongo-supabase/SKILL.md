@@ -52,9 +52,9 @@ SQL Editor'da shu tartibda ishga tushiriladi:
 
 Oddiy CRUD uchun yangi sahifa yozmang:
 
-1. `lib/features/admin/resources.dart` ga `AdminResource` va `ResourceField`
+1. `packages/osongo_core/lib/features/admin/resources.dart` ga `AdminResource` va `ResourceField`
    lar qo'shing (turlar: `resource/admin_resource.dart` dagi `FieldType`).
-2. `lib/features/admin/admin_home_page.dart` da `AdminSection` enumiga qiymat
+2. `packages/osongo_core/lib/features/admin/admin_home_page.dart` da `AdminSection` enumiga qiymat
    qo'shing.
 3. `_page()` switch'ida `ResourcePage(resource: ...)` qaytaring.
 
