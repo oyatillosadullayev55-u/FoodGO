@@ -10,7 +10,7 @@ import 'cart/cart_provider.dart';
 /// Tarmoqlar tartibi routes_customer.dart bilan bir xil.
 const _destinations = <(IconData, IconData, String)>[
   (Icons.home_outlined, Icons.home_rounded, 'Bosh sahifa'),
-  (Icons.access_time_rounded, Icons.access_time_filled_rounded, 'Buyurtmalar'),
+  (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Buyurtmalar'),
   (Icons.shopping_cart_outlined, Icons.shopping_cart_rounded, 'Savat'),
   (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'Xabarlar'),
   (Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
@@ -62,7 +62,7 @@ Widget _withBadge(int count, Widget child) => Badge.count(
   child: child,
 );
 
-/// Pastki menyu: o'rtada ko'tarilgan savat tugmasi.
+/// Pastki menyu: oq, yumaloq burchakli suzuvchi panel.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.current,
@@ -77,40 +77,38 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 66,
-          child: Row(
-            children: [
-              for (var i = 0; i < _destinations.length; i++)
-                Expanded(
-                  child: i == _cartIndex
-                      ? _CartButton(
-                          count: badge(i),
-                          selected: current == i,
-                          onTap: () => onSelected(i),
-                        )
-                      : _NavItem(
-                          destination: _destinations[i],
-                          count: badge(i),
-                          selected: current == i,
-                          onTap: () => onSelected(i),
-                        ),
-                ),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkSurface : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.10),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
             ],
+          ),
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                for (var i = 0; i < _destinations.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      destination: _destinations[i],
+                      count: badge(i),
+                      selected: current == i,
+                      onTap: () => onSelected(i),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -134,7 +132,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, activeIcon, label) = destination;
-    final color = selected ? AppColors.primary : AppColors.grey;
+    final color = selected ? AppColors.primaryLight : AppColors.grey;
     return Semantics(
       selected: selected,
       button: true,
@@ -145,7 +143,7 @@ class _NavItem extends StatelessWidget {
           children: [
             _withBadge(
               count,
-              Icon(selected ? activeIcon : icon, color: color, size: 25),
+              Icon(selected ? activeIcon : icon, color: color, size: 21),
             ),
             const SizedBox(height: 3),
             FittedBox(
@@ -154,53 +152,12 @@ class _NavItem extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: color,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CartButton extends StatelessWidget {
-  const _CartButton({
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Semantics(
-        selected: selected,
-        button: true,
-        label: 'Savat',
-        child: _withBadge(
-          count,
-          Material(
-            color: selected ? AppColors.primaryDark : AppColors.primary,
-            shape: const CircleBorder(),
-            elevation: 6,
-            shadowColor: AppColors.primary,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: const SizedBox(
-                width: 54,
-                height: 54,
-                child: Icon(Icons.shopping_cart_rounded, color: Colors.white),
-              ),
-            ),
-          ),
         ),
       ),
     );

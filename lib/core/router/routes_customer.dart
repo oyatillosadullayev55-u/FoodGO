@@ -54,7 +54,9 @@ List<RouteBase> customerRoutes() => [
               GoRoute(path: 'shops', builder: (_, _) => const ShopsPage()),
               GoRoute(
                 path: 'products',
-                builder: (_, _) => const ProductsPage(),
+                builder: (_, state) => ProductsPage(
+                  initialCategory: state.uri.queryParameters['category'],
+                ),
               ),
               GoRoute(
                 path: 'masters',

@@ -113,3 +113,48 @@ class OrderLinesView extends ConsumerWidget {
     );
   }
 }
+
+/// Ixcham sarlavha: "#1A2B3C4D · 3 ta mahsulot" va "1× Lavash · 1× Cola".
+class OrderLinesSummary extends ConsumerWidget {
+  const OrderLinesSummary({super.key, required this.orderId, this.trailing});
+
+  final String orderId;
+
+  /// Sarlavha qatorining o'ng tomoni (masalan, kutish vaqti).
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lines = ref.watch(orderLinesProvider(orderId)).asData?.value;
+    final count = lines?.fold<int>(0, (sum, l) => sum + l.quantity);
+    final code = '#${orderId.substring(0, 8).toUpperCase()}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                count == null ? code : '$code · $count ta mahsulot',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13.5,
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+        if (lines != null && lines.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            [for (final l in lines) '${l.quantity}× ${l.name}'].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.grey),
+          ),
+        ],
+      ],
+    );
+  }
+}

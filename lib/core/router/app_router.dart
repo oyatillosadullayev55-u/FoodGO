@@ -31,6 +31,10 @@ class AppRoutes {
 
   static String masterPath(String id) => '/customer/home/masters/$id';
 
+  /// Mahsulotlar sahifasi tanlangan kategoriya bilan.
+  static String productsIn(String categoryId) =>
+      '$products?category=${Uri.encodeQueryComponent(categoryId)}';
+
   static String restaurantPath(String id) => '/customer/home/restaurant/$id';
   static String orderPath(String id) => '/customer/orders/$id';
 

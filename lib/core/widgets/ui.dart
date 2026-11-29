@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../utils/money.dart';
 
 /// "assets/..." yo'li ilova ichidan, qolgani internetdan yuklanadi.
 class AppImage extends StatelessWidget {
@@ -600,4 +601,315 @@ class MiniBarChart extends StatelessWidget {
       ],
     );
   }
+}
+
+// ----- Figma dizayn tizimi bo'laklari -----
+
+/// Kichik bosh harfli yozuv: "YETKAZIB BERISH", "BUGUNGI DAROMAD".
+class CapsLabel extends StatelessWidget {
+  const CapsLabel(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: TextStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
+        color: color ?? AppColors.grey,
+      ),
+    );
+  }
+}
+
+/// Yashil nuqtali holat yozuvi: "Online", "Ishda", "Tizim faol".
+class LiveBadge extends StatelessWidget {
+  const LiveBadge(this.label, {super.key, this.active = true});
+
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.success : AppColors.grey;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum PillTone { primary, soft, danger }
+
+/// Kartalar ichidagi kichik dumaloq tugma: "Qabul qilish", "Rad etish".
+class PillAction extends StatelessWidget {
+  const PillAction(
+    this.label, {
+    super.key,
+    required this.onPressed,
+    this.tone = PillTone.primary,
+    this.trailingArrow = false,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final PillTone tone;
+  final bool trailingArrow;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (tone) {
+      PillTone.primary => (AppColors.primaryLight, Colors.white),
+      PillTone.soft => (AppColors.primarySoft, AppColors.primary),
+      PillTone.danger => (
+        AppColors.error.withValues(alpha: 0.1),
+        AppColors.error,
+      ),
+    };
+    final enabled = onPressed != null && !busy;
+    return Material(
+      color: enabled ? bg : bg.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: enabled ? onPressed : null,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy) ...[
+                SizedBox.square(
+                  dimension: 12,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (trailingArrow) ...[
+                const SizedBox(width: 4),
+                Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Och binafsha yorliq: bo'limlar, filtr va tezkor havolalar uchun.
+class SoftTag extends StatelessWidget {
+  const SoftTag(this.label, {super.key, this.onTap, this.selected = false});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = selected
+        ? AppColors.primaryLight
+        : (isDark ? AppColors.darkSurfaceElevated : AppColors.primarySoft);
+    final fg = selected
+        ? Colors.white
+        : (isDark ? Colors.white : AppColors.dark);
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: fg,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// To'q binafsha ko'rsatkich kartasi (bosh banner, bugungi daromad).
+class InkCard extends StatelessWidget {
+  const InkCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(18),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.ink,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Raqamli ko'rsatkich: "Yangi buyurtmalar 12 / +4 bugun".
+class MetricCard extends StatelessWidget {
+  const MetricCard({
+    super.key,
+    required this.label,
+    required this.value,
+    this.hint,
+    this.hintColor = AppColors.success,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final String? hint;
+  final Color hintColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SoftCard(
+      onTap: onTap,
+      radius: 14,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, color: AppColors.grey),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+          ),
+          if (hint != null)
+            Text(
+              hint!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: hintColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sarlavha va o'ng tomonda son yorlig'i: "Yangi buyurtmalar  12 ta".
+class TitleWithCount extends StatelessWidget {
+  const TitleWithCount(this.title, {super.key, this.count, this.trailing});
+
+  final String title;
+  final int? count;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+        ),
+        if (count != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$count ta',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+/// 2 400 000 -> "2.4 mln", 186 000 -> "186 000".
+String compactSom(num amount) {
+  if (amount.abs() >= 1000000) {
+    final v = amount / 1000000;
+    return '${v.toStringAsFixed(v >= 100 ? 0 : 1)} mln';
+  }
+  return formatSom(amount).replaceAll(" so'm", '');
+}
+
+/// Ikki davr farqi: "+12%". Oldingi davr bo'sh bo'lsa null.
+String? growthText(num current, num previous) {
+  if (previous <= 0) return null;
+  final p = (current - previous) / previous * 100;
+  final digits = p.abs() >= 10 ? 0 : 1;
+  return '${p >= 0 ? '+' : ''}${p.toStringAsFixed(digits)}%';
 }

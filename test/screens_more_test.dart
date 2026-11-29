@@ -174,12 +174,12 @@ void main() {
       overrides: _overrides(),
       home: const RestaurantHomePage(),
     );
-    await tester.tap(find.textContaining('#a1b2c3d4'));
+    await tester.tap(find.textContaining('#A1B2C3D4').first);
     await _expectClean(tester);
     await tester.tapAt(const Offset(10, 10));
     await _expectClean(tester);
 
-    await tester.tap(find.byTooltip('Rad etish'));
+    await tester.tap(find.text('Rad etish').first);
     await _expectClean(tester);
     await tester.tap(find.text("Yo'q"));
     await _expectClean(tester);

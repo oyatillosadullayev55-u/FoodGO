@@ -91,7 +91,12 @@ class _RestaurantHomePageState extends ConsumerState<RestaurantHomePage> {
     return PartnerScaffold(
       // Boshqa do'kon tanlansa, ichki holatlar qaytadan quriladi.
       key: ValueKey(store.id),
-      title: store.name,
+      title: 'OsonGo Hamkor',
+      subtitle: 'Salom, ${store.name} 👋',
+      status: LiveBadge(
+        store.isActive ? 'Online' : 'Yopiq',
+        active: store.isActive,
+      ),
       banner: VerificationBanner.of(store.verificationStatus),
       actions: [
         if (stores.length > 1)
@@ -128,7 +133,7 @@ class _RestaurantHomePageState extends ConsumerState<RestaurantHomePage> {
         ),
         (
           icon: Icons.bar_chart_rounded,
-          label: 'Daromad',
+          label: 'Statistika',
           badge: 0,
           view: _IncomeTab(storeId: store.id),
         ),

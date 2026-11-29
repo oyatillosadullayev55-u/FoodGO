@@ -6,14 +6,17 @@ import 'catalog_scaffold.dart';
 import 'product_grid.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
-  const ProductsPage({super.key});
+  const ProductsPage({super.key, this.initialCategory});
+
+  /// Bosh sahifadagi kategoriya katakchasidan kelganda tanlangan bo'ladi.
+  final String? initialCategory;
 
   @override
   ConsumerState<ProductsPage> createState() => _ProductsPageState();
 }
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
-  String? _category;
+  late String? _category = widget.initialCategory;
 
   @override
   Widget build(BuildContext context) {

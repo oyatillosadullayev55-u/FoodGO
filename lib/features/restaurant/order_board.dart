@@ -12,6 +12,7 @@ import '../../core/widgets/app_map.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/order_lines_view.dart';
 import '../../core/widgets/ui.dart';
+import '../partner/partner_scaffold.dart';
 import '../../models/food_order.dart';
 import '../delivery/delivery_providers.dart';
 
@@ -216,25 +217,12 @@ class _OrderBoardState extends ConsumerState<OrderBoard> {
             ),
           );
         }
-        return DefaultTabController(
-          length: columns.length,
-          child: Column(
-            children: [
-              TabBar(
-                tabs: [
-                  for (final e in columns.entries)
-                    Tab(text: '${e.key.title} (${e.value.length})'),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    for (final e in columns.entries) list(e.key, e.value),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        return _Workspace(
+          orders: orders,
+          now: now,
+          isShop: widget.isShop,
+          busy: _busy,
+          onStatus: _setStatus,
         );
       },
     );
@@ -348,8 +336,10 @@ class _OrderCard extends StatelessWidget {
     );
   }
 
-  void _showDetails(BuildContext context) {
-    final o = order;
+  void _showDetails(BuildContext context) => _showOrderDetails(context, order);
+}
+
+void _showOrderDetails(BuildContext context, FoodOrder o) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -403,6 +393,218 @@ class _OrderCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+}
+
+/// Telefondagi ish maydoni: bugungi ko'rsatkichlar, faol buyurtmalar va
+/// boshqa bo'limlarga tezkor havolalar.
+class _Workspace extends StatelessWidget {
+  const _Workspace({
+    required this.orders,
+    required this.now,
+    required this.isShop,
+    required this.busy,
+    required this.onStatus,
+  });
+
+  final List<FoodOrder> orders;
+  final DateTime now;
+  final bool isShop;
+  final Set<String> busy;
+  final Future<void> Function(FoodOrder, OrderStatus) onStatus;
+
+  static const _closed = {OrderStatus.cancelled, OrderStatus.rejected};
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final yesterday = now.subtract(const Duration(days: 1));
+    final today = [
+      for (final o in orders)
+        if (_sameDay(o.createdAt, now)) o,
+    ];
+    int sales(DateTime day) => orders
+        .where((o) => _sameDay(o.createdAt, day) && !_closed.contains(o.status))
+        .fold(0, (sum, o) => sum + o.subtotal);
+    final todaySales = sales(now);
+    final growth = growthText(todaySales, sales(yesterday));
+
+    final pending = orders.where((o) => o.status == OrderStatus.pending).length;
+    // Kutayotganlar tepada, qolgan faollar keyin; har birida eng eskisi oldin.
+    final active = [
+      for (final column in BoardColumn.values) ...column.pick(orders),
+    ];
+    final links = <(String, int)>[
+      (isShop ? 'Mahsulotlar' : 'Menyu', 1),
+      ('Narxlar', 1),
+      if (isShop) ('Ombor', 1),
+      ('Hisobot', 2),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        const Text(
+          'Bugungi faoliyat',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: MetricCard(
+                label: 'Yangi buyurtmalar',
+                value: '$pending',
+                hint: '+${today.length} bugun',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: MetricCard(
+                label: 'Bugungi savdo',
+                value: compactSom(todaySales),
+                hint: growth == null ? "so'm" : "so'm · $growth",
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        TitleWithCount('Yangi buyurtmalar', count: active.length),
+        const SizedBox(height: 10),
+        if (active.isEmpty)
+          const SoftCard(
+            child: Text(
+              "Hozircha faol buyurtma yo'q",
+              style: TextStyle(color: AppColors.grey),
+            ),
+          ),
+        for (final o in active)
+          _WorkspaceCard(
+            key: ValueKey(o.id),
+            order: o,
+            waiting: now.difference(o.createdAt),
+            isShop: isShop,
+            busy: busy.contains(o.id),
+            onStatus: (s) => onStatus(o, s),
+          ),
+        const SizedBox(height: 8),
+        const Text(
+          'Boshqaruv',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, tab) in links)
+              SoftTag(
+                label,
+                onTap: () => PartnerScaffold.openTab(context, tab),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkspaceCard extends StatelessWidget {
+  const _WorkspaceCard({
+    super.key,
+    required this.order,
+    required this.waiting,
+    required this.isShop,
+    required this.busy,
+    required this.onStatus,
+  });
+
+  final FoodOrder order;
+  final Duration waiting;
+  final bool isShop;
+  final bool busy;
+  final void Function(OrderStatus) onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final (String, OrderStatus)? next = switch (o.status) {
+      OrderStatus.accepted => (
+        isShop ? "Yig'ish" : 'Tayyorlash',
+        OrderStatus.preparing,
+      ),
+      OrderStatus.preparing => ('Kuryerga tayyor', OrderStatus.readyForPickup),
+      _ => null,
+    };
+    final pending = o.status == OrderStatus.pending;
+
+    return SoftCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      radius: 14,
+      onTap: () => _showOrderDetails(context, o),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OrderLinesSummary(
+            orderId: o.id,
+            trailing: Text(
+              waitingText(waiting),
+              style: TextStyle(
+                fontSize: 11,
+                color: pending ? urgencyColor(waiting) : AppColors.grey,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            formatSom(o.total),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          ),
+          if (o.note != null && o.note!.trim().isNotEmpty)
+            Text(
+              'Izoh: ${o.note}',
+              style: const TextStyle(fontSize: 12, color: AppColors.warning),
+            ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (pending) ...[
+                PillAction(
+                  'Qabul qilish',
+                  busy: busy,
+                  onPressed: () => onStatus(OrderStatus.accepted),
+                ),
+                PillAction(
+                  'Rad etish',
+                  tone: PillTone.danger,
+                  onPressed: busy ? null : () => onStatus(OrderStatus.rejected),
+                ),
+              ] else ...[
+                if (next != null)
+                  PillAction(
+                    next.$1,
+                    busy: busy,
+                    onPressed: () => onStatus(next.$2),
+                  )
+                else
+                  StatusPill(o.status.label, color: AppColors.primary),
+                PillAction(
+                  "Ko'rish",
+                  tone: PillTone.soft,
+                  trailingArrow: true,
+                  onPressed: () => _showOrderDetails(context, o),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -190,7 +190,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await capture(tester, 'restaurant_orders_$name');
-      for (final tab in ['Menyu', 'Daromad', 'Profil']) {
+      for (final tab in ['Menyu', 'Statistika', 'Profil']) {
         await tester.tap(find.text(tab).last);
         await settle(tester);
         expect(tester.takeException(), isNull, reason: tab);
@@ -266,7 +266,7 @@ void main() {
       // Faol buyurtmada joylashuv yuborishga urinish xatosi yutiladi.
       expect(tester.takeException(), isNull);
       await capture(tester, active ? 'courier_active' : 'courier_new');
-      for (final tab in ['Daromad', 'Profil']) {
+      for (final tab in ['Xarita', 'Daromad', 'Profil']) {
         await tester.tap(find.text(tab).last);
         await settle(tester);
         expect(tester.takeException(), isNull, reason: tab);

@@ -4,30 +4,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/brand_wordmark.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/widgets/content_frame.dart';
 import '../../../core/widgets/ui.dart';
+import '../../../models/food_category.dart';
 import '../../../models/marketplace.dart';
-import '../../auth/providers/auth_providers.dart';
+import '../../../repositories/marketplace_repository.dart';
 import '../../marketplace/marketplace_providers.dart';
+import '../catalog/restaurants_page.dart';
 import 'service_tiles.dart';
 
 const _fallbackCities = ["Farg'ona", "Marg'ilon", "Qo'qon", 'Toshkent'];
 
-const _fallbackPromos = [
-  Promotion(
-    id: 'food',
-    title: "Eng mazali taomlar faqat OsonGo'da!",
-    serviceCode: 'food',
-    imageUrl: 'assets/images/promo_pizza.webp',
-  ),
-  Promotion(
-    id: 'master',
-    title: 'Ustalar xizmatlari tez va ishonchli',
-    serviceCode: 'master',
-    imageUrl: 'assets/images/promo_master.webp',
-  ),
-];
+/// Bosh sahifadagi "Nimani izlayapsiz?" katakchalari soni.
+const _exploreTiles = 8;
 
 /// Aksiya qaysi bo'limga olib borishi.
 String promoRoute(String? serviceCode) => switch (serviceCode) {
@@ -44,8 +34,9 @@ class HomePage extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(servicesProvider);
-    ref.invalidate(promotionsProvider);
-    ref.invalidate(notificationsProvider);
+    ref.invalidate(categoriesByKindProvider('shop'));
+    ref.invalidate(categoriesByKindProvider('master'));
+    ref.invalidate(shopProductsProvider(null));
     try {
       await ref.read(servicesProvider.future);
     } catch (_) {
@@ -55,12 +46,6 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final services = ref.watch(servicesProvider).asData?.value;
-    final loaded = ref.watch(promotionsProvider).asData?.value;
-    final promos = (loaded == null || loaded.isEmpty)
-        ? _fallbackPromos
-        : loaded;
-
     return Scaffold(
       body: SafeArea(
         child: ContentFrame(
@@ -68,28 +53,43 @@ class HomePage extends ConsumerWidget {
             onRefresh: () => _refresh(ref),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: [
-                const _TopBar(),
-                const SizedBox(height: 12),
-                const _SearchBox(),
-                const SizedBox(height: 16),
-                const _Hero(),
-                const SizedBox(height: 16),
-                ServiceGrid(services: services ?? kDefaultServices),
-                const SizedBox(height: 14),
-                SectionHeader(
-                  'Mashhur xizmatlar',
-                  icon: Icons.local_fire_department_rounded,
-                  actionLabel: 'Barchasi',
-                  onAction: () => context.push(AppRoutes.services),
-                ),
-                const SizedBox(height: 6),
-                _Promos(promos: promos),
+              children: const [
+                _TopBar(),
+                SizedBox(height: 12),
+                _SearchBox(),
+                SizedBox(height: 14),
+                _Hero(),
+                SizedBox(height: 20),
+                _Heading('Nimani izlayapsiz?'),
+                SizedBox(height: 10),
+                _ExploreGrid(),
+                SizedBox(height: 20),
+                _Heading('Ommabop mahsulotlar'),
+                SizedBox(height: 10),
+                _PopularProducts(),
+                SizedBox(height: 20),
+                _Heading('Yaqin atrofdagi xizmatlar'),
+                SizedBox(height: 10),
+                _NearbyServices(),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
     );
   }
 }
@@ -137,8 +137,7 @@ class _TopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final region = ref.watch(selectedRegionProvider) ?? _fallbackCities.first;
-    final unread = ref.watch(unreadNotificationsProvider);
-    final name = ref.watch(profileProvider).asData?.value.fullName?.trim();
+    final saved = ref.watch(favoritesProvider).length;
 
     return Row(
       children: [
@@ -146,69 +145,162 @@ class _TopBar extends ConsumerWidget {
           child: Align(
             alignment: Alignment.centerLeft,
             child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _pickRegion(context, ref),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.location_on_rounded,
-                    color: AppColors.primary,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      region,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _pickRegion(context, ref),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CapsLabel('Yetkazib berish'),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            "$region, O'zbekiston",
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.arrow_drop_down_rounded, size: 22),
+                      ],
                     ),
-                  ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-          ),
         ),
-        IconButton(
-          tooltip: 'Xabarlar',
-          onPressed: () => context.go(AppRoutes.customerMessages),
-          icon: Badge.count(
-            count: unread,
-            isLabelVisible: unread > 0,
+        const _RoundChip(child: Text('UZ')),
+        const SizedBox(width: 8),
+        _RoundChip(
+          tooltip: 'Saqlangan',
+          onTap: () => _showFavorites(context),
+          child: Badge(
+            isLabelVisible: saved > 0,
+            smallSize: 7,
             backgroundColor: AppColors.accentRed,
-            child: const Icon(Icons.notifications_none_rounded, size: 27),
-          ),
-        ),
-        const SizedBox(width: 4),
-        Semantics(
-          button: true,
-          label: 'Profil',
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => context.go(AppRoutes.customerProfile),
-            child: CircleAvatar(
-              radius: 21,
-              backgroundColor: AppColors.primary,
-              child: name == null || name.isEmpty
-                  ? const Icon(Icons.person_rounded, color: Colors.white)
-                  : Text(
-                      name.substring(0, 1).toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-            ),
+            child: const Icon(Icons.favorite_border_rounded, size: 17),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _RoundChip extends StatelessWidget {
+  const _RoundChip({required this.child, this.onTap, this.tooltip});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chip = Material(
+      color: isDark ? AppColors.darkSurfaceElevated : AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 40,
+          height: 32,
+          child: Center(
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+              child: IconTheme.merge(
+                data: const IconThemeData(color: AppColors.primary),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return tooltip == null ? chip : Tooltip(message: tooltip, child: chip);
+  }
+}
+
+/// Sevimli do'kon va restoranlar ro'yxati.
+void _showFavorites(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (_) => const _FavoritesSheet(),
+  );
+}
+
+class _FavoritesSheet extends ConsumerWidget {
+  const _FavoritesSheet();
+
+  static const _restaurants = (kind: 'restaurant', categoryId: null);
+  static const _shops = (kind: 'shop', categoryId: null);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ids = ref.watch(favoritesProvider);
+    final stores = [
+      ...?ref.watch(storesProvider(_restaurants)).asData?.value,
+      ...?ref.watch(storesProvider(_shops)).asData?.value,
+    ].where((s) => ids.contains(s.id)).toList();
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Heading('Saqlangan'),
+            const SizedBox(height: 8),
+            if (stores.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  "Hali hech narsa saqlanmagan. Do'kon sahifasidagi yurakcha "
+                  "belgisini bosing.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.grey),
+                ),
+              ),
+            for (final s in stores)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: AppImage(
+                    storeImage(s),
+                    width: 44,
+                    height: 44,
+                    fallbackIcon: Icons.storefront_rounded,
+                  ),
+                ),
+                title: Text(
+                  s.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(s.isShop ? "Do'kon" : 'Restoran'),
+                onTap: () {
+                  Navigator.pop(context);
+                  context.push(AppRoutes.restaurantPath(s.id));
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -219,96 +311,30 @@ class _SearchBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    void open() => context.push(AppRoutes.customerSearch);
-    return Row(
-      children: [
-        Expanded(
-          child: Material(
-            color: isDark ? AppColors.darkSurface : AppColors.primarySoft,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: open,
-              child: const SizedBox(
-                height: 50,
-                child: Row(
-                  children: [
-                    SizedBox(width: 14),
-                    Icon(Icons.search_rounded, color: AppColors.grey),
-                    SizedBox(width: 10),
-                    Text(
-                      'Nima izlaysiz?',
-                      style: TextStyle(color: AppColors.grey, fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        IconButton.filled(
-          tooltip: 'Qidirish',
-          onPressed: open,
-          style: IconButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            fixedSize: const Size(50, 50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          icon: const Icon(Icons.search_rounded),
-        ),
-      ],
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero();
-
-  @override
-  Widget build(BuildContext context) {
     return Material(
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        height: 184,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF3B0DA6), Color(0xFF6A2BE8)],
-          ),
+      color: isDark ? AppColors.darkSurface : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: isDark ? AppColors.darkSurfaceElevated : AppColors.borderLight,
         ),
-        child: InkWell(
-          onTap: () => context.push(AppRoutes.services),
-          child: const Stack(
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.push(AppRoutes.customerSearch),
+        child: const SizedBox(
+          height: 46,
+          child: Row(
             children: [
-              Positioned(
-                top: 0,
-                right: 0,
-                bottom: 0,
-                width: 196,
-                child: FadedLeftImage(
-                  'assets/images/hero_courier.webp',
-                  fadeStop: 0.32,
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    BrandWordmark(size: 30, onDark: true),
-                    SizedBox(height: 6),
-                    Text(
-                      'Barchasi bir ilovada!',
-                      style: TextStyle(color: Colors.white, fontSize: 13.5),
-                    ),
-                    SizedBox(height: 18),
-                    PillButton('Boshlash', filled: true),
-                  ],
+              SizedBox(width: 14),
+              Icon(Icons.search_rounded, color: AppColors.grey, size: 20),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Taom, mahsulot yoki xizmat qidiring...',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.grey, fontSize: 13),
                 ),
               ),
             ],
@@ -319,44 +345,286 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _Promos extends StatelessWidget {
-  const _Promos({required this.promos});
-
-  final List<Promotion> promos;
+class _Hero extends StatelessWidget {
+  const _Hero();
 
   @override
   Widget build(BuildContext context) {
+    return InkCard(
+      onTap: () => context.push(AppRoutes.services),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Barchasi bir joyda',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            "Taomlar, do'konlar va xizmatlar — OsonGo bilan",
+            style: TextStyle(color: Colors.white70, fontSize: 12.5),
+          ),
+          SizedBox(height: 14),
+          PillButton('Kashf qilish', small: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// Xizmatlar (admin boshqaradi) va magazin kategoriyalari bitta to'rda.
+class _ExploreGrid extends ConsumerWidget {
+  const _ExploreGrid();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final services =
+        ref.watch(servicesProvider).asData?.value ?? kDefaultServices;
+    final categories =
+        ref.watch(categoriesByKindProvider('shop')).asData?.value ??
+        const <FoodCategory>[];
+
+    final tiles = <Widget>[
+      for (final s in services) _ServiceTile(service: s),
+      for (final c in categories) _CategoryTile(category: c),
+    ].take(services.length > _exploreTiles ? services.length : _exploreTiles);
+
     return LayoutBuilder(
       builder: (context, c) {
-        final width = promos.length == 1 ? c.maxWidth : (c.maxWidth - 10) / 2;
+        final columns = c.maxWidth >= 600 ? 8 : 4;
+        const gap = 8.0;
+        final width = (c.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final t in tiles) SizedBox(width: width, child: t),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ExploreTile extends StatelessWidget {
+  const _ExploreTile({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final Widget icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return SoftCard(
+      radius: 14,
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.darkSurfaceElevated
+                  : AppColors.primarySoft,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: icon,
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceTile extends StatelessWidget {
+  const _ServiceTile({required this.service});
+
+  final ServiceModule service;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = serviceIcons[service.icon] ?? serviceIcons['apps']!;
+    final route = service.route;
+    return _ExploreTile(
+      label: service.title,
+      icon: Icon(icon, size: 18, color: color),
+      onTap: () {
+        if (route == null || !route.startsWith('/')) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${service.title} tez orada ishga tushadi')),
+          );
+        } else {
+          context.push(route);
+        }
+      },
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category});
+
+  final FoodCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final emoji = category.icon?.trim();
+    return _ExploreTile(
+      label: category.name,
+      icon: emoji == null || emoji.isEmpty
+          ? const Icon(
+              Icons.sell_outlined,
+              size: 17,
+              color: AppColors.primary,
+            )
+          : Text(emoji, style: const TextStyle(fontSize: 16)),
+      onTap: () => context.push(AppRoutes.productsIn(category.id)),
+    );
+  }
+}
+
+/// Magazinlardagi mahsulotlar: gorizontal qator.
+class _PopularProducts extends ConsumerWidget {
+  const _PopularProducts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final value = ref.watch(shopProductsProvider(null));
+    final items = value.asData?.value ?? const <StoreProduct>[];
+    if (items.isEmpty) {
+      return SoftCard(
+        onTap: () => context.push(AppRoutes.products),
+        child: Text(
+          value.isLoading
+              ? 'Yuklanmoqda...'
+              : "Mahsulotlar tez orada shu yerda ko'rinadi",
+          style: const TextStyle(color: AppColors.grey, fontSize: 13),
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, c) {
+        const gap = 10.0;
+        final perRow = c.maxWidth >= 600 ? 4 : 2;
+        final width = (c.maxWidth - gap * (perRow - 1)) / perRow;
         return SizedBox(
-          height: 146,
+          height: width * 0.62 + 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: promos.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final p = promos[i];
-              return SizedBox(
-                width: width,
-                child: PromoBanner(
-                  title: p.title,
-                  buttonLabel: 'Buyurtma qilish',
-                  image: p.imageUrl,
-                  height: 146,
-                  compact: true,
-                  gradient: p.serviceCode == 'master'
-                      ? const LinearGradient(
-                          colors: [Color(0xFF14248F), AppColors.accentBlue],
-                        )
-                      : AppColors.brandGradient,
-                  onTap: () => context.push(promoRoute(p.serviceCode)),
-                ),
-              );
-            },
+            itemCount: items.length.clamp(0, 10),
+            separatorBuilder: (_, _) => const SizedBox(width: gap),
+            itemBuilder: (_, i) =>
+                SizedBox(width: width, child: _ProductCard(item: items[i])),
           ),
         );
       },
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  const _ProductCard({required this.item});
+
+  final StoreProduct item;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:product, :store) = item;
+    final rating = store.rating == 0 ? 'Yangi' : store.rating.toStringAsFixed(1);
+    final eta = store.deliveryTime;
+    return SoftCard(
+      radius: 14,
+      padding: const EdgeInsets.all(8),
+      onTap: () => context.push(AppRoutes.restaurantPath(store.id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: AppImage(
+                product.imageUrl,
+                width: double.infinity,
+                fallbackIcon: Icons.shopping_bag_outlined,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            product.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            formatSom(product.price),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+          Row(
+            children: [
+              const Icon(
+                Icons.star_rounded,
+                size: 13,
+                color: AppColors.accentGold,
+              ),
+              const SizedBox(width: 2),
+              Expanded(
+                child: Text(
+                  eta == null ? rating : '$rating · Yetkazish $eta',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.grey,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Usta yo'nalishlari: bosilsa ustalar ro'yxati ochiladi.
+class _NearbyServices extends ConsumerWidget {
+  const _NearbyServices();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list =
+        ref.watch(categoriesByKindProvider('master')).asData?.value ??
+        const <FoodCategory>[];
+    final labels = list.isEmpty ? const ['Usta'] : [for (final c in list) c.name];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final label in labels)
+          SoftTag(label, onTap: () => context.push(AppRoutes.masters)),
+      ],
     );
   }
 }

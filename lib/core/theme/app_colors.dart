@@ -8,6 +8,9 @@ class AppColors {
   static const primaryLight = Color(0xFF8C46FF); // Gradient boshi
   static const primarySoft = Color(0xFFEFE9FF); // Mayin fon / chip
 
+  /// To'q binafsha kartalar (bosh banner, bugungi daromad).
+  static const ink = Color(0xFF221358);
+
   /// [primary] va gradient ustidagi matn va ikonkalar.
   static const onPrimary = Colors.white;
 
