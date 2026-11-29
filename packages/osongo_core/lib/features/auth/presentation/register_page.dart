@@ -221,8 +221,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    "Mijoz sifatida ro'yxatdan o'ting. Admin, restoran va kuryer "
-                    "rollari administrator tomonidan beriladi.",
+                    "Bir daqiqada hisob oching va buyurtma berishni boshlang.",
                     style: TextStyle(color: AppColors.grey, fontSize: 13),
                   ),
                   const SizedBox(height: 24),

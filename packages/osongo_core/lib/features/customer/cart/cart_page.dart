@@ -106,8 +106,8 @@ class CartPage extends ConsumerWidget {
                                 cart.restaurant?.name ?? 'Restoran',
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                               ),
-                              const Text(
-                                'Yetkazish vaqti: 20–30 daqiqa',
+                              Text(
+                                'Yetkazish vaqti: ${cart.restaurant?.deliveryTime ?? '30–40 daqiqa'}',
                                 style: TextStyle(color: AppColors.grey, fontSize: 12.5),
                               ),
                             ],

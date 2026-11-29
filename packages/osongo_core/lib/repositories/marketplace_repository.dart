@@ -75,6 +75,26 @@ class MarketplaceRepository {
     ];
   }
 
+  /// Nomi bo'yicha mahsulot va taomlar (barcha tasdiqlangan do'konlardan).
+  Future<List<StoreProduct>> searchProducts(String query) async {
+    final text = _clean(query);
+    if (text.isEmpty) return const [];
+    final data = await _client
+        .from('products')
+        .select('*, categories(name), restaurants!inner(*)')
+        .eq('is_available', true)
+        .ilike('name', '%$text%')
+        .order('name', ascending: true)
+        .limit(20);
+    return [
+      for (final row in data)
+        (
+          product: Product.fromMap(row),
+          store: Restaurant.fromMap(row['restaurants'] as Map<String, dynamic>),
+        ),
+    ];
+  }
+
   // ----- Ustalar -----
 
   Future<List<Master>> fetchMasters({String? categoryId, String? query}) async {

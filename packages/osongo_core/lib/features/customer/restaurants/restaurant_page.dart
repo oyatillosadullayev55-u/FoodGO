@@ -226,7 +226,7 @@ class _Header extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _badge(Icons.schedule_rounded, '20–30 daq', isDark: isDark),
+                    _badge(Icons.schedule_rounded, r.deliveryTime ?? '30–40 daqiqa', isDark: isDark),
                     _badge(
                       Icons.delivery_dining_rounded,
                       'Yetkazish ${formatSom(kDeliveryFee)}',

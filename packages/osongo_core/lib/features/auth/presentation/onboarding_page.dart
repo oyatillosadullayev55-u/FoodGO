@@ -15,18 +15,23 @@ class _Item {
 const _items = [
   _Item(
     Icons.restaurant_menu,
-    'Sevimli taomlaringizni tanlang',
-    "Yaqin atrofdagi restoran va kafelardan o'zingizga yoqqan taomni toping.",
+    'Taomlar va restoranlar',
+    "Yaqin atrofdagi restoranlardan sevimli taomingizni buyurtma qiling.",
+  ),
+  _Item(
+    Icons.shopping_bag_rounded,
+    "Magazin va do'konlar",
+    'Elektronika, kiyim, meva-sabzavot — hammasi bitta savatda.',
+  ),
+  _Item(
+    Icons.engineering_rounded,
+    'Ustalar xizmati',
+    "Santexnik, elektrik yoki ta'mirchini uyingizga bir bosishda chaqiring.",
   ),
   _Item(
     Icons.delivery_dining,
-    'Tez va qulay yetkazib berish',
-    'Buyurtma bering, kuryer uni issiqligicha eshigingizgacha olib keladi.',
-  ),
-  _Item(
-    Icons.location_on,
-    'Buyurtmani kuzatib boring',
-    "Buyurtmangiz holatini har bir bosqichda ilovadan ko'rib turing.",
+    'Jonli kuzatuv',
+    "Buyurtma qayerdaligini, kuryer kimligini xaritada ko'rib turing.",
   ),
 ];
 

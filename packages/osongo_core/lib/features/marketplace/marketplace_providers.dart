@@ -109,6 +109,30 @@ final shopProductsProvider = FutureProvider.autoDispose
           .fetchShopProducts(categoryId: categoryId),
     );
 
+/// Qidiruvdagi qo'shimcha natijalar: mahsulotlar va ustalar.
+/// Super-app migratsiyasi bo'lmagan bazada bo'sh qaytadi.
+final searchExtrasProvider = FutureProvider.autoDispose
+    .family<({List<StoreProduct> products, List<Master> masters}), String>((
+      ref,
+      query,
+    ) async {
+      final repo = ref.watch(marketplaceRepositoryProvider);
+      Future<List<T>> safe<T>(Future<List<T>> Function() load) async {
+        try {
+          return await load();
+        } catch (e) {
+          if (isMissingSchema(e)) return <T>[];
+          rethrow;
+        }
+      }
+
+      final results = await (
+        safe(() => repo.searchProducts(query)),
+        safe(() => repo.fetchMasters(query: query)),
+      ).wait;
+      return (products: results.$1, masters: results.$2);
+    });
+
 final mastersProvider = FutureProvider.autoDispose
     .family<List<Master>, String?>(
       (ref, categoryId) => ref

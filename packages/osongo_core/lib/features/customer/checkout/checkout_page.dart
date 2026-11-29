@@ -169,7 +169,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     width: 0.8,
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(
                       Icons.bolt_rounded,
@@ -182,8 +182,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tezkor yetkazish: 20–30 daqiqa',
-                            style: TextStyle(
+                            'Yetkazish: ${cart.restaurant?.deliveryTime ?? '30–40 daqiqa'}',
+                            style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14.5,
                             ),
@@ -318,21 +318,22 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ),
               ),
               const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : Colors.white,
+              // Material: bosilganda to'lqin effekti ko'rinishi uchun.
+              Material(
+                color: isDark ? AppColors.darkSurface : Colors.white,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
+                  side: BorderSide(
                     color: isDark ? Colors.white10 : AppColors.borderLight,
                     width: 0.8,
                   ),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
                   value: _leaveAtDoor,
                   activeThumbColor: AppColors.primary,
                   activeTrackColor: AppColors.primarySoft,
@@ -342,7 +343,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   subtitle: const Text(
-                    'Kuryer taomni eshik oldiga qo\'yadi va qo\'ng\'iroq qiladi',
+                    "Kuryer buyurtmani eshik oldiga qo'yib ketadi, qo'ng'iroq qilmaydi",
                     style: TextStyle(fontSize: 12, color: AppColors.grey),
                   ),
                 ),
@@ -427,7 +428,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         ),
       ),
       bottomNavigationBar: SafeArea(
-        child: ContentFrame(
+        child: ContentFrame.bar(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: ElevatedButton(

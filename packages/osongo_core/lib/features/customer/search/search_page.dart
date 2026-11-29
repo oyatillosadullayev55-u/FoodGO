@@ -10,6 +10,13 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/content_frame.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/utils/food_images.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/ui.dart';
+import '../../../models/marketplace.dart';
+import '../../../models/restaurant.dart';
+import '../../../repositories/marketplace_repository.dart';
+import '../../marketplace/marketplace_providers.dart';
 import '../home/home_providers.dart';
 import '../restaurants/restaurant_card.dart';
 
@@ -25,15 +32,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Timer? _debounce;
 
   final _popularQueries = [
-    'Lavash',
+    'Osh',
     'Burger',
     'Pitsa',
-    'Osh',
-    'Kofe',
-    'Sushi',
-    'Shashlik',
-    'Somsa',
-    'Doner',
+    'Lavash',
+    'Telefon',
+    'Meva',
+    'Santexnik',
+    'Elektrik',
   ];
 
   @override
@@ -84,7 +90,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 textInputAction: TextInputAction.search,
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                 decoration: InputDecoration(
-                  hintText: 'Restoran, taom yoki oshxona...',
+                  hintText: 'Taom, mahsulot, do\'kon yoki usta...',
                   prefixIcon: const Icon(Icons.search_rounded, color: AppColors.dark, size: 22),
                   suffixIcon: query.isNotEmpty
                       ? IconButton(
@@ -146,40 +152,193 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             const SizedBox(height: 12),
           ],
 
-          // Natijalar ro'yxati
+          // Natijalar: mahsulotlar, ustalar va do'konlar
           Expanded(
-            child: restaurants.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.primaryDark),
-              ),
-              error: (e, _) => ErrorView(
-                message: friendlyError(e),
-                onRetry: () => ref.invalidate(restaurantsProvider),
-              ),
-              data: (list) {
-                if (list.isEmpty) {
-                  return const EmptyView(
-                    icon: Icons.search_off_rounded,
-                    title: 'Hech narsa topilmadi',
-                    message: "Boshqa so'z yoki taom nomi bilan izlab ko'ring.",
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) {
-                    final r = list[i];
-                    return RestaurantCard(
-                      restaurant: r,
-                      onTap: () => context.push(AppRoutes.restaurantPath(r.id)),
-                    );
-                  },
-                );
-              },
-            ),
+            child: _Results(query: query, stores: restaurants),
           ),
         ],
         ),
+      ),
+    );
+  }
+}
+
+class _Results extends ConsumerWidget {
+  const _Results({required this.query, required this.stores});
+
+  final String query;
+  final AsyncValue<List<Restaurant>> stores;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = query.trim();
+    final extras = text.isEmpty
+        ? null
+        : ref.watch(searchExtrasProvider(text)).asData?.value;
+    final products = extras?.products ?? const <StoreProduct>[];
+    final masters = extras?.masters ?? const <Master>[];
+
+    return stores.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => ErrorView(
+        message: friendlyError(e),
+        onRetry: () => ref.invalidate(restaurantsProvider),
+      ),
+      data: (list) {
+        if (list.isEmpty && products.isEmpty && masters.isEmpty) {
+          return const EmptyView(
+            icon: Icons.search_off_rounded,
+            title: 'Hech narsa topilmadi',
+            message: "Boshqa so'z bilan izlab ko'ring: masalan taom, "
+                "mahsulot yoki usta yo'nalishi.",
+          );
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            if (products.isNotEmpty) ...[
+              _Heading('Mahsulot va taomlar', products.length),
+              for (final p in products) _ProductRow(item: p),
+              const SizedBox(height: 14),
+            ],
+            if (masters.isNotEmpty) ...[
+              _Heading('Ustalar', masters.length),
+              for (final m in masters) _MasterRow(master: m),
+              const SizedBox(height: 14),
+            ],
+            if (list.isNotEmpty) ...[
+              if (text.isNotEmpty) _Heading("Do'konlar", list.length),
+              for (final r in list)
+                RestaurantCard(
+                  restaurant: r,
+                  onTap: () => context.push(AppRoutes.restaurantPath(r.id)),
+                ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, this.count);
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        '$title · $count',
+        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+      ),
+    );
+  }
+}
+
+class _ProductRow extends StatelessWidget {
+  const _ProductRow({required this.item});
+
+  final StoreProduct item;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:product, :store) = item;
+    return SoftCard(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      onTap: () => context.push(AppRoutes.restaurantPath(store.id)),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: AppImage(
+              store.isShop
+                  ? product.imageUrl
+                  : FoodImages.getProductImage(
+                      product.name,
+                      product.categoryName,
+                      product.imageUrl,
+                    ),
+              width: 52,
+              height: 52,
+              fallbackIcon: Icons.shopping_bag_outlined,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  store.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            formatSom(product.price),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MasterRow extends StatelessWidget {
+  const _MasterRow({required this.master});
+
+  final Master master;
+
+  @override
+  Widget build(BuildContext context) {
+    return SoftCard(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      onTap: () => context.push(AppRoutes.masterPath(master.id)),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: AppImage(
+              master.photoUrl,
+              width: 52,
+              height: 52,
+              fallbackIcon: Icons.engineering_rounded,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  master.fullName,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  master.specialty ?? 'Usta',
+                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
+                ),
+              ],
+            ),
+          ),
+          RatingLine(master.rating, count: master.ratingCount),
+        ],
       ),
     );
   }

@@ -182,6 +182,47 @@ void main() {
     }
   }
 
+  testWidgets("checkout: manzil va telefon maydonlari ko'rinadi", (tester) async {
+    await pumpScreen(
+      tester,
+      overrides: _overrides(),
+      routes: customerRoutes(),
+      route: AppRoutes.customerCheckout,
+    );
+    // Avval pastki tugma butun ekranni egallab, forma ko'rinmas edi.
+    expect(find.text('Yetkazib berish manzili'), findsOneWidget);
+    expect(find.text('Telefon raqami (+998...)'), findsOneWidget);
+    final button = tester.getRect(find.textContaining('Buyurtma berish ·'));
+    expect(button.top, greaterThan(phone.height / 2));
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
+
+  testWidgets("qidiruv: mahsulot, usta va do'konlar topiladi", (tester) async {
+    await pumpScreen(
+      tester,
+      overrides: [
+        ..._overrides(),
+        searchExtrasProvider.overrideWith(
+          (ref, q) => (
+            products: [shopProducts.first],
+            masters: [masters.first],
+          ),
+        ),
+      ],
+      routes: customerRoutes(),
+      route: AppRoutes.customerSearch,
+    );
+    await tester.tap(find.text('Burger'));
+    await settle(tester);
+    expect(find.text('Mahsulot va taomlar · 1'), findsOneWidget);
+    expect(find.text('Ustalar · 1'), findsOneWidget);
+    expect(find.textContaining("Do'konlar ·"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'extra_search_results');
+    await closeScreen(tester);
+  });
+
   testWidgets("do'kon ma'lumotlarini tahrirlash sahifasi", (tester) async {
     await pumpScreen(
       tester,
