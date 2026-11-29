@@ -1,5 +1,7 @@
 # OsonGo — barchasi bir ilovada
 
+> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](https://github.com/oyatillosadullayev55-u/FoodGO/releases)
+
 Ovqat, ustalar, magazinlar va yetkazib berish ekotizimi.
 **Flutter + Riverpod + GoRouter + Supabase.** Oltita alohida ilova; hammasi
 bitta Supabase bazasi orqali bir-biri bilan ishlaydi.
@@ -287,5 +289,5 @@ tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
 - Profil sahifasidagi "OsonGo Club" ballari va ba'zi menyu bandlari namuna.
 - iOS imzo va bundle ID sozlanmagan (Xcode'da qilinadi).
 
-Qo'shimcha: [kirish va email sozlamalari](docs/AUTH.md) ·
+Qo'shimcha: [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [kirish va email sozlamalari](docs/AUTH.md) ·
 [ilovalar ro'yxati](tool/apps.json)
