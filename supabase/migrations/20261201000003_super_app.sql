@@ -1,18 +1,10 @@
 -- ============================================================
 -- OsonGo super-app: magazinlar, ustalar, xizmatlar va Super Admin
 --
--- Tartib:  1) seed_demo.sql  2) roles_setup.sql  3) super_app.sql
---          4) seed_super_demo.sql (ixtiyoriy demo ma'lumot)
---
--- Supabase Dashboard -> SQL Editor -> New query -> faylni to'liq
--- joylashtiring va "Run" bosing. Skript idempotent.
---
--- DIQQAT: roles_setup.sql qayta ishga tushirilsa, u eski RLS
--- siyosatlarini tiklaydi. Shundan keyin bu faylni ham qayta ishga
--- tushiring.
+-- supabase/migrations tartibida, asosiy sxema va rollardan keyin ishga
+-- tushadi. Qayta ishga tushirish xavfsiz.
 -- ============================================================
 
-begin;
 
 -- ---------- 1. Rollar ----------
 do $$
@@ -250,6 +242,9 @@ create table if not exists public.notifications (
   created_at timestamptz not null default now(),
   check (audience is not null or user_id is not null)
 );
+-- Xabar bosilganda qaysi sahifa ochilishi: {"order_id": ..., "target": "order"}.
+alter table public.notifications
+  add column if not exists data jsonb not null default '{}'::jsonb;
 create index if not exists notifications_user_idx
   on public.notifications (user_id, created_at desc);
 
@@ -457,8 +452,9 @@ begin
     when 'cancelled' then 'Buyurtmangiz bekor qilindi'
   end;
   if v_label is not null and new.customer_id is not null then
-    insert into public.notifications (title, body, user_id)
-    values (v_label, 'Buyurtma #' || left(new.id::text, 8), new.customer_id);
+    insert into public.notifications (title, body, user_id, data)
+    values (v_label, 'Buyurtma #' || left(new.id::text, 8), new.customer_id,
+            jsonb_build_object('order_id', new.id, 'target', 'order'));
   end if;
   return new;
 end;
@@ -1026,7 +1022,6 @@ create policy products_read on public.products for select
     )
   );
 
-commit;
 
 -- ---------- Hujjatlar uchun yopiq storage bucket ----------
 insert into storage.buckets (id, name, public)

@@ -11,7 +11,7 @@ import '../models/restaurant.dart';
 /// Do'kon mahsuloti va uning do'koni (savatga qo'shish uchun ikkalasi kerak).
 typedef StoreProduct = ({Product product, Restaurant store});
 
-/// super_app.sql qo'shgan jadvallar bilan ishlaydi.
+/// Super-app migratsiyasi qo'shgan jadvallar bilan ishlaydi.
 class MarketplaceRepository {
   MarketplaceRepository(this._client);
 

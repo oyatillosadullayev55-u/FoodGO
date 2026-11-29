@@ -1,0 +1,27 @@
+# Supabase CLI sozlamasi. Ko'rsatilmagan qiymatlar CLI standartida qoladi.
+#   supabase start       lokal baza (Docker kerak)
+#   supabase db reset    migratsiyalar + seed.sql
+#   supabase db push     ulangan loyihaga migratsiyalarni yuborish
+project_id = "osongo"
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://127.0.0.1:8088"
+additional_redirect_urls = ["http://localhost:8088"]
+
+[storage]
+file_size_limit = "10MiB"
+
+# Faqat tizimga kirgan admin chaqiradi (funksiya ichida ham tekshiriladi).
+[functions.admin-create-user]
+verify_jwt = true
+
+# Faqat baza triggeri service_role kaliti bilan chaqiradi.
+[functions.send-push]
+verify_jwt = true

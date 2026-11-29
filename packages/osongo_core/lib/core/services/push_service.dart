@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/app_flavor.dart';
 import '../router/app_router.dart';
 
 class PushService {
@@ -109,15 +110,16 @@ class PushService {
     );
   }
 
+  /// Xabar bosilganda: mijoz ilovasida buyurtma sahifasi, hamkor
+  /// ilovalarida o'z paneli (send-push yuboradigan data bo'yicha).
   void _open(Map<String, dynamic> d) {
-    switch (d['target']) {
-      case 'restaurant':
-        appRouter.go(AppRoutes.restaurantHome);
-      case 'courier':
-        appRouter.go(AppRoutes.courierHome);
-      default:
-        final id = d['order_id'] as String?;
-        if (id != null) appRouter.go(AppRoutes.orderPath(id));
-    }
+    final orderId = d['order_id'] as String?;
+    final route = switch (AppFlavor.current) {
+      AppFlavor.customer when orderId != null => AppRoutes.orderPath(orderId),
+      AppFlavor.customer => AppRoutes.customerMessages,
+      // Hisob qaysi panelga tegishli ekanini gate aniqlaydi.
+      _ => AppRoutes.gate,
+    };
+    appRouter.go(route);
   }
 }

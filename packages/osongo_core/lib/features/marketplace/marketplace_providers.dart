@@ -13,7 +13,7 @@ final marketplaceRepositoryProvider = Provider<MarketplaceRepository>(
   (ref) => MarketplaceRepository(ref.watch(supabaseProvider)),
 );
 
-/// super_app.sql hali ishga tushirilmagan bo'lsa ham bosh sahifa ishlaydi.
+/// Super-app migratsiyasi hali ishga tushirilmagan bo'lsa ham bosh sahifa ishlaydi.
 const kDefaultServices = <ServiceModule>[
   ServiceModule(
     code: 'food',

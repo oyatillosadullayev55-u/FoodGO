@@ -2,11 +2,16 @@
 // Haqiqiy Supabase bazasiga ulanmaydi.
 //   cd tool/sql_test && npm install && npm test
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const sql = (name) =>
   readFileSync(new URL(`../../supabase/${name}`, import.meta.url), 'utf8');
+const migrations = readdirSync(new URL('../../supabase/migrations/', import.meta.url))
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => `migrations/${f}`);
+const [, ROLES, SUPER_APP] = migrations;
 
 const db = new PGlite();
 await db.exec(readFileSync(new URL('./stubs.sql', import.meta.url), 'utf8'));
@@ -67,13 +72,16 @@ const fails = (q, p, pattern) => assert.rejects(db.query(q, p), pattern);
 /** RLS tufayli 0 qator o'zgarishi kerak. */
 const untouched = async (q, p) => assert.equal((await db.query(q, p)).affectedRows, 0);
 
-await test('barcha skriptlar tartib bilan va qayta ishga tushadi', async () => {
-  await db.exec(sql('seed_demo.sql'));
-  await db.exec(sql('roles_setup.sql'));
+await test("bo'sh bazada migratsiyalar va demo ma'lumot, qayta ishga tushirish", async () => {
   for (let i = 0; i < 2; i++) {
-    await db.exec(sql('super_app.sql'));
-    await db.exec(sql('seed_super_demo.sql'));
+    for (const m of migrations) await db.exec(sql(m));
+    await db.exec(sql('seed.sql'));
   }
+  const n = await one(`select
+    (select count(*)::int from public.restaurants where verification_status = 'approved') stores,
+    (select count(*)::int from public.products) products,
+    (select count(*)::int from public.masters) masters`);
+  assert.deepEqual(n, { stores: 8, products: 38, masters: 3 });
 });
 
 // Test uchun rollar
@@ -102,7 +110,7 @@ await test('mehmon faqat tasdiqlangan do\'kon, usta va servislarni ko\'radi', as
 });
 
 await test('begona foydalanuvchi do\'konni o\'zgartira olmaydi', async () => {
-  for (const script of ['super_app.sql', 'roles_setup.sql', 'super_app.sql']) {
+  for (const script of [SUPER_APP, ROLES, SUPER_APP]) {
     await db.exec('reset role');
     await db.exec(sql(script));
     await as(null);
@@ -129,10 +137,15 @@ await test('hamkor o\'zini tasdiqlay olmaydi va komissiyani o\'zgartira olmaydi'
   assert.equal((await one('select verification_status v from public.restaurants where id = $1', [SHOP])).v, 'approved');
 });
 
-async function placeOrder(qty) {
-  await as('customer');
-  const r = await one('select public.test_create_order($1, $2, $3) id', [SHOP, AIRPODS, qty]);
-  return r.id;
+/** Ilova yuboradigan create_order chaqiruvi. */
+const ORDER = `select public.create_order($1, $2::jsonb, $3, $4, $5, $6, $7, 'cash', $8) id`;
+function orderArgs({ store = SHOP, product = AIRPODS, qty = 1, key = crypto.randomUUID(),
+  address = "Farg'ona, Navoiy 5", phone = '+998901112233', lat = 40.38, lng = 71.78 } = {}) {
+  return [store, JSON.stringify([{ product_id: product, quantity: qty }]), address, lat, lng, phone, null, key];
+}
+async function placeOrder(qty, who = 'customer') {
+  await as(who);
+  return (await one(ORDER, orderArgs({ qty }))).id;
 }
 const stock = async () => {
   await db.exec('reset role');
@@ -150,7 +163,9 @@ await test('buyurtma ombordan ayiradi, bekor qilinsa qaytaradi', async () => {
 
 await test('omborda yetmasa buyurtma yaratilmaydi', async () => {
   await as('customer');
-  await fails('select public.test_create_order($1, $2, 500)', [SHOP, AIRPODS], /Omborda yetarli emas/);
+  const left = await stock();
+  await as('customer');
+  await fails(ORDER, orderArgs({ qty: left + 1 }), /Omborda yetarli emas/);
   await db.exec('reset role');
 });
 
@@ -246,7 +261,7 @@ await test('bloklangan mijoz buyurtma bera olmaydi', async () => {
   await as('admin');
   await db.query('update public.profiles set is_blocked = true where id = $1', [ids.other]);
   await as('other');
-  await fails('select public.test_create_order($1, $2, 1)', [SHOP, AIRPODS], /bloklangan/);
+  await fails(ORDER, orderArgs(), /bloklangan/);
   await fails(
     "select public.create_service_request($1, 'x', 'Farg''ona, Navoiy 5', '+998901112233')",
     [ALI],
@@ -308,6 +323,114 @@ await test('hujjat: faqat o\'z papkasiga yuklanadi', async () => {
   await as('other');
   assert.equal((await rows('select 1 from storage.objects')).length, 0);
   assert.equal((await rows('select 1 from public.partner_documents')).length, 0);
+});
+
+await test("create_order: narx va summa serverda hisoblanadi", async () => {
+  await as('customer');
+  const id = (await one(ORDER, orderArgs({ qty: 2 }))).id;
+  await db.exec('reset role');
+  const o = await one('select subtotal, delivery_fee, total, status, customer_id from public.orders where id = $1', [id]);
+  assert.deepEqual(o, {
+    subtotal: 2 * 1990000, delivery_fee: 10000, total: 2 * 1990000 + 10000,
+    status: 'pending', customer_id: ids.customer,
+  });
+  const line = await one('select name_snapshot, price_snapshot, quantity from public.order_items where order_id = $1', [id]);
+  assert.deepEqual(line, { name_snapshot: 'AirPods Pro', price_snapshot: 1990000, quantity: 2 });
+  await as('customer');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test("create_order: bitta kalit bilan ikki marta bosilsa bitta buyurtma", async () => {
+  await as('customer');
+  const key = crypto.randomUUID();
+  const a = (await one(ORDER, orderArgs({ key }))).id;
+  const b = (await one(ORDER, orderArgs({ key }))).id;
+  assert.equal(a, b);
+  await db.query("select public.set_order_status($1, 'cancelled')", [a]);
+});
+
+await test("create_order: noto'g'ri so'rovlar rad etiladi", async () => {
+  await as(null);
+  await fails(ORDER, orderArgs(), /permission denied/);
+  await as('customer');
+  const OSH = 'a0000000-0000-4000-8000-000000000001';
+  await fails(ORDER, orderArgs({ product: OSH }), /topilmadi/);
+  await fails(ORDER, orderArgs({ qty: 0 }), /Miqdor/);
+  await fails(ORDER, orderArgs({ qty: 51 }), /Miqdor/);
+  await fails(ORDER, orderArgs({ phone: '123' }), /Telefon/);
+  await fails(ORDER, orderArgs({ address: 'x' }), /Manzil/);
+  await fails(ORDER, orderArgs({ lat: 120 }), /Joylashuv/);
+  await fails(
+    `select public.create_order($1, '[]'::jsonb, 'Farg''ona, Navoiy 5', null, null, '+998901112233', null, 'cash', null)`,
+    [SHOP], /Savat/);
+  await fails(
+    `select public.create_order($1, $2::jsonb, 'Farg''ona, Navoiy 5', null, null, '+998901112233', null, 'card', null)`,
+    [SHOP, JSON.stringify([{ product_id: AIRPODS, quantity: 1 }])], /naqd/);
+  // Buyurtmani to'g'ridan-to'g'ri yozib bo'lmaydi: faqat create_order orqali.
+  await fails(
+    `insert into public.orders (customer_id, restaurant_id, address_text, phone, subtotal, delivery_fee, total)
+     values ($1, $2, 'x', 'x', 1, 0, 1)`, [ids.customer, SHOP], /row-level security/);
+  await db.exec('reset role');
+  await db.query('update public.products set is_available = false where id = $1', [AIRPODS]);
+  await as('customer');
+  await fails(ORDER, orderArgs(), /sotuvda yo'q/);
+  await db.exec('reset role');
+  await db.query('update public.products set is_available = true where id = $1', [AIRPODS]);
+});
+
+await test("ilovalar orasidagi xabarlar: do'kon, kuryer va mijoz", async () => {
+  const id = await placeOrder(1);
+  await as('owner');
+  const forStore = await rows("select data->>'order_id' o, data->>'target' t from public.notifications where title = 'Yangi buyurtma'");
+  assert.ok(forStore.some((r) => r.o === id && r.t === 'store'), JSON.stringify(forStore));
+  for (const s of ['accepted', 'preparing', 'ready_for_pickup']) {
+    await db.query('select public.set_order_status($1, $2)', [id, s]);
+  }
+  await as('courier');
+  const task = await rows("select data->>'order_id' o from public.notifications where title = 'Yangi topshiriq'");
+  assert.ok(task.some((r) => r.o === id));
+  await as('customer');
+  const mine = await rows("select data->>'order_id' o from public.notifications where title = 'Buyurtmangiz tayyor'");
+  assert.ok(mine.some((r) => r.o === id));
+  assert.equal(
+    (await rows("select 1 from public.notifications where title in ('Yangi buyurtma', 'Yangi topshiriq')")).length,
+    0,
+    "mijoz do'kon va kuryer xabarlarini ko'rmasligi kerak",
+  );
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test('qurilma tokenlari faqat funksiyalar orqali va faqat egasiga', async () => {
+  const token = 'fcm-token-'.padEnd(40, 'x');
+  await as('customer');
+  await db.query("select public.register_device_token($1, 'android')", [token]);
+  assert.equal((await rows('select 1 from public.device_tokens')).length, 0, "jadvalni o'qib bo'lmaydi");
+  await as('other');
+  await db.query('select public.unregister_device_token($1)', [token]);
+  await db.exec('reset role');
+  assert.equal((await one('select user_id from public.device_tokens where token = $1', [token])).user_id, ids.customer);
+  await as('customer');
+  await db.query('select public.unregister_device_token($1)', [token]);
+  await db.exec('reset role');
+  assert.equal((await rows('select 1 from public.device_tokens where token = $1', [token])).length, 0);
+  await as(null);
+  await fails("select public.register_device_token($1, 'android')", [token], /permission denied/);
+});
+
+await test("mahsulot rasmini faqat do'kon egasi yuklaydi", async () => {
+  await as('owner');
+  await db.query("insert into storage.objects (bucket_id, name) values ('product-images', $1)", [`${SHOP}/a.jpg`]);
+  await as('other');
+  await fails("insert into storage.objects (bucket_id, name) values ('product-images', $1)", [`${SHOP}/b.jpg`], /row-level security/);
+  await as(null);
+  assert.ok((await rows("select 1 from storage.objects where bucket_id = 'product-images'")).length >= 1);
+});
+
+await test("push sozlanmagan bo'lsa xabar baribir yoziladi", async () => {
+  await as('admin');
+  await db.query("insert into public.notifications (title, body, audience) values ('Sinov', 'x', 'all')");
+  assert.equal((await rows("select 1 from public.notifications where title = 'Sinov'")).length, 1);
 });
 
 console.log(`\n${passed} ta SQL testi o'tdi${process.exitCode ? ', xatolar bor' : ''}.`);

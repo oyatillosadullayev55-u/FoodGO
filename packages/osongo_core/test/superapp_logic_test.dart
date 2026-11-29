@@ -297,7 +297,7 @@ void main() {
     test('migratsiya qilinmagan baza xatosi tushunarli yoziladi', () {
       const error = PostgrestException(message: 'x', code: 'PGRST205');
       expect(isMissingSchema(error), isTrue);
-      expect(friendlyError(error), contains('super_app.sql'));
+      expect(friendlyError(error), contains('supabase/migrations'));
       expect(
         isMissingSchema(const PostgrestException(message: 'x', code: 'P0001')),
         isFalse,

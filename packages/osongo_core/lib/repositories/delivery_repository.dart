@@ -91,7 +91,7 @@ class DeliveryRepository {
       'description': description,
       'image_url': imageUrl,
       'is_available': true,
-      // Faqat magazinlarda yuboriladi: ustunlar super_app.sql bilan qo'shiladi.
+      // Faqat magazinlarda yuboriladi: ustunlar super-app migratsiyasida qo'shiladi.
       'stock': ?stock,
       'unit': ?unit,
     });

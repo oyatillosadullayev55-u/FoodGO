@@ -1,7 +1,6 @@
 -- ============================================================
 -- FoodGo: rollar, xavfsizlik (RLS) va kuryer logikasi
--- Supabase Dashboard -> SQL Editor -> New query -> shu faylni
--- to'liq joylashtiring va "Run" bosing.
+-- supabase/migrations tartibida ishga tushadi (README ga qarang).
 --
 -- Skript idempotent: bir necha marta ishga tushirish xavfsiz.
 -- Diqqat: public jadvallaridagi eski RLS siyosatlari o'chirilib,
@@ -378,10 +377,3 @@ where id = 'b0000000-0000-4000-8000-000000000001';
 update public.profiles
 set role = 'courier'
 where lower(email) = 'courier.foodgo@example.com';
-
--- ---------- 13. Tekshiruv ----------
-select
-  (select count(*) from public.profiles)    as profiles,
-  (select count(*) from public.restaurants) as restaurants,
-  (select count(*) from public.products)    as products,
-  (select count(*) from public.orders)      as orders;

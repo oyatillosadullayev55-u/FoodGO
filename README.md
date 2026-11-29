@@ -133,38 +133,73 @@ cd apps/customer
 flutter run -d chrome --dart-define-from-file=../../env.json
 ```
 
-## Ma'lumotlar bazasi
+## Ma'lumotlar bazasi (backend)
 
-> Asosiy jadvallar (`profiles`, `restaurants`, `categories`, `products`,
-> `orders`, `order_items`) va `create_order()` funksiyasi Supabase loyihasida
-> **oldindan mavjud bo'lishi kerak** — ularning DDL'i bu repoda yo'q.
+Backend to'liq Supabase'da: alohida server yo'q. Hammasi `supabase/` ichida.
 
-Dashboard → **SQL Editor** da fayllarni shu tartibda ishga tushiring:
+| Fayl | Vazifasi |
+|---|---|
+| `migrations/…01_base_schema.sql` | Foydalanuvchi, kategoriya, do'kon, mahsulot, buyurtma jadvallari; `create_order` (narx serverda); qurilma tokenlari; rasm ombori |
+| `migrations/…02_roles_and_orders.sql` | Rollar, ruxsat qoidalari (RLS), buyurtma holati va kuryer funksiyalari |
+| `migrations/…03_super_app.sql` | Magazin, usta, xizmat so'rovlari, baho, shikoyat, komissiya, tarif, aksiya, moliya, admin statistikasi |
+| `migrations/…04_notifications_push_storage.sql` | Ilovalar orasidagi xabarlar, push trigger, rasm ombori ruxsatlari |
+| `seed.sql` | Demo ma'lumot (ixtiyoriy) |
+| `functions/admin-create-user` | Admin xodim hisobini yaratadi yoki o'chiradi |
+| `functions/send-push` | Xabarni telefonlarga yuboradi (Firebase) |
 
-| # | Fayl | Vazifasi |
-|---|---|---|
-| 1 | `supabase/seed_demo.sql` | Demo restoran va taomlar (ixtiyoriy) |
-| 2 | `supabase/roles_setup.sql` | Rollar, RLS, buyurtma holati funksiyalari |
-| 3 | `supabase/super_app.sql` | **Super-app:** magazin, usta, servislar, admin modullari |
-| 4 | `supabase/seed_super_demo.sql` | Demo magazinlar, ustalar, hududlar (ixtiyoriy) |
-
-Ishga tushirishdan oldin zaxira nusxa oling. Skriptlar qayta ishga
-tushirilishi mumkin. **`roles_setup.sql` ni qayta ishga tushirsangiz, undan
-keyin `super_app.sql` ni ham qayta ishga tushiring** (birinchisi RLS
-siyosatlarini qayta yozadi).
-
-`roles_setup.sql` dagi admin emailini o'zingiznikiga moslang (fayl ichida
-bir necha joyda uchraydi).
-
-Keyin xodim yaratish funksiyasini joylang:
+### O'rnatish: Supabase CLI bilan (tavsiya)
 
 ```bash
+supabase link --project-ref <project-ref>
+supabase db push                 # migratsiyalar tartib bilan
 supabase functions deploy admin-create-user
+supabase functions deploy send-push
 ```
 
-`super_app.sql` ishga tushirilmaguncha restoranlar oqimi avvalgidek ishlaydi,
-yangi bo'limlar esa "baza hali tayyorlanmagan" xabarini ko'rsatadi. Yangi
-yaratilgan do'kon va usta admin tasdiqlamaguncha mijozlarga ko'rinmaydi.
+Lokal sinov uchun (Docker kerak): `supabase start`, keyin `supabase db reset`
+(migratsiyalar va `seed.sql`).
+
+### O'rnatish: CLI'siz
+
+Dashboard → **SQL Editor** da `supabase/migrations/` dagi fayllarni nomi
+bo'yicha tartib bilan, keyin xohlasangiz `seed.sql` ni ishga tushiring.
+
+- Avval qo'lda sozlangan bazada ham xavfsiz: mavjud jadvallar qayta
+  yaratilmaydi, yetishmagan ustunlar qo'shiladi. Baribir **oldin zaxira
+  nusxa oling**.
+- `…02_roles_and_orders.sql` dagi admin emailini o'zingiznikiga moslang
+  (fayl ichida bir necha joyda uchraydi).
+- `…02` ni qayta ishga tushirsangiz, keyingi fayllarni ham qayta ishga
+  tushiring (u RLS siyosatlarini qayta yozadi).
+- Yangi do'kon va usta admin tasdiqlamaguncha mijozlarga ko'rinmaydi.
+
+### Push xabarlar (ixtiyoriy)
+
+Sozlanmasa, xabarlar faqat ilova ichida ko'rinadi.
+
+1. Firebase loyihasi: har bir ilovani Android ilova sifatida qo'shing
+   (ID'lar yuqoridagi jadvalda) va `google-services.json` ni
+   `apps/<ilova>/android/app/` ga qo'ying.
+2. Firebase → Project settings → Service accounts → **Generate new private
+   key**, so'ng: `supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat key.json)"`
+   (JSON'ni repoga qo'ymang).
+3. SQL Editor'da bir marta:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<service_role kaliti>', 'service_role_key');
+   ```
+
+### Ilovalar qanday bog'langan
+
+| Hodisa | Kim xabar oladi |
+|---|---|
+| Mijoz buyurtma berdi | Do'kon egasi ("Yangi buyurtma") |
+| Do'kon "kuryerga tayyor" qildi | Barcha kuryerlar ("Yangi topshiriq") |
+| Buyurtma holati o'zgardi | Mijoz |
+| Mijoz ustani chaqirdi | Usta |
+| Usta holatni o'zgartirdi | Mijoz |
+| Shikoyat hal qilindi | Mijoz |
+| Admin xabar yubordi | Tanlangan rol yoki hamma |
 
 ### Buyurtma va xizmat holatlari
 
@@ -233,9 +268,9 @@ tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
 - Hujjatlar yopiq `partner-docs` bucket'ida; faqat egasi va admin ko'radi.
 - `service_role` kalitini ilovaga yoki repoga qo'ymang.
 
-> ⚠️ **Eski o'rnatishlar uchun muhim.** `roles_setup.sql` va `super_app.sql`
-> da ruxsat siyosatlari bo'yicha xavfsizlik tuzatishlari bor. Ularni bazada
-> imkon qadar tez qayta ishga tushiring.
+> ⚠️ **Eski o'rnatishlar uchun muhim.** Migratsiyalarda ruxsat siyosatlari
+> bo'yicha xavfsizlik tuzatishlari bor. Ularni bazada imkon qadar tez
+> qayta ishga tushiring.
 
 ## Hali qilinmagan
 
@@ -245,7 +280,7 @@ tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
   **qo'llanmaydi**. Promokod yo'q.
 - Obuna tariflari qayd etiladi, avtomatik cheklov yoki to'lov yo'q.
 - Hudud tanlovi hozircha katalogni filtrlamaydi.
-- Xabarnomalar ilova ichida; push yuborish (FCM) server qismi sozlanmagan.
+- Push uchun Firebase loyihasi va `google-services.json` ni o'zingiz qo'shasiz (yuqoriga qarang); ilovada push hozircha ishga tushirilmaydi.
 - Xaritadagi chiziq to'g'ri chiziq, taxminiy vaqt shu masofadan hisoblanadi.
 - Kuryer joylashuvi faqat panel ochiq turganda yuboriladi (fon rejimi yo'q).
 - Daromad buyurtma **yaratilgan** sana bo'yicha guruhlanadi.

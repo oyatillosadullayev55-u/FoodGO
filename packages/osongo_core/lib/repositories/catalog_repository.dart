@@ -23,7 +23,7 @@ class CatalogRepository {
     try {
       return await _fetch(categoryId: categoryId, query: query, kind: kind);
     } on PostgrestException catch (e) {
-      // super_app.sql ishga tushirilmagan bazada `kind` ustuni yo'q:
+      // Super-app migratsiyasi ishga tushirilmagan bazada `kind` ustuni yo'q:
       // restoranlar avvalgidek ko'rinadi, magazinlar esa hali mavjud emas.
       if (kind == 'restaurant' && e.code == '42703') {
         return _fetch(categoryId: categoryId, query: query);

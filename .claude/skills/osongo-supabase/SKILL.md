@@ -7,19 +7,21 @@ description: OsonGo'da Supabase bazasi bilan ishlaganda ishlating — yangi jadv
 
 ## Fayllar
 
-SQL Editor'da shu tartibda ishga tushiriladi:
+`supabase/migrations/` — nomi bo'yicha tartib bilan ishga tushadi:
 
-1. `supabase/seed_demo.sql` (ixtiyoriy)
-2. `supabase/roles_setup.sql` — rollar, RLS, buyurtma holati funksiyalari
-3. `supabase/super_app.sql` — magazin, usta, servislar, admin modullari
-4. `supabase/seed_super_demo.sql` (ixtiyoriy)
+1. `…01_base_schema.sql` — asosiy jadvallar, `create_order`, qurilma
+   tokenlari, rasm ombori
+2. `…02_roles_and_orders.sql` — rollar, RLS, buyurtma holati funksiyalari
+3. `…03_super_app.sql` — magazin, usta, servislar, admin modullari
+4. `…04_notifications_push_storage.sql` — ilovalar orasidagi xabarlar, push
 
-- `roles_setup.sql` qayta ishga tushirilsa, **keyin `super_app.sql` ham**
-  ishga tushirilishi shart.
-- `profiles`, `restaurants`, `categories`, `products`, `orders`,
-  `order_items` va `create_order()` ning DDL'i repoda yo'q. Ularning
-  tuzilishini taxmin qilmang: `tool/sql_test/stubs.sql` faqat ilova kodidan
-  tiklangan nusxa.
+`supabase/seed.sql` — demo ma'lumot. `supabase/config.toml` — CLI sozlamasi.
+
+- `…02` qayta ishga tushirilsa, **keyingilari ham** ishga tushirilishi shart
+  (u RLS siyosatlarini qayta yozadi).
+- Mavjud funksiyani o'zgartirsangiz, uni yaratgan migratsiyaning o'zida
+  o'zgartiring: keyingi faylda `create or replace` qilinsa, oldingi fayl
+  qayta ishga tushganda eski versiya qaytib qoladi.
 - Magazin alohida jadval emas: `restaurants` da `kind = 'shop'`.
 
 ## Qoidalar
@@ -40,10 +42,10 @@ SQL Editor'da shu tartibda ishga tushiriladi:
 
 ## Yangi jadval
 
-1. `super_app.sql` ga `create table if not exists`.
-2. Shu fayldagi "RLS siyosatlari" bo'limida `enable row level security`.
-3. Jadval nomini admin siyosati yaratiladigan `do $$` blokidagi massivga
-   qo'shing.
+1. Mos migratsiyaga (yangi modul bo'lsa yangi `…05_*.sql`) `create table if not exists`.
+2. `enable row level security`.
+3. Admin uchun siyosat (yoki `…03` dagi admin siyosati `do $$` blokidagi
+   massivga qo'shing).
 4. Boshqa rollar uchun kerakli minimal siyosatlarni yozing.
 5. `tool/sql_test/run.mjs` ga ruxsat testi: egasi ko'radi, begona ko'rmaydi
    yoki o'zgartira olmaydi.
@@ -60,7 +62,11 @@ Oddiy CRUD uchun yangi sahifa yozmang:
 
 ## Edge Function
 
-`supabase/functions/admin-create-user` — hisob yaratish va o'chirish.
+- `supabase/functions/admin-create-user` — hisob yaratish va o'chirish.
+- `supabase/functions/send-push` — `notifications` ga yozilgan xabarni
+  FCM orqali yuboradi; `notifications_push` trigger chaqiradi.
+
+Bu muhitda Deno yo'q: Edge Function'lar lokal sinalmaydi, buni ayting.
 
 ## Ehtiyot bo'ling
 

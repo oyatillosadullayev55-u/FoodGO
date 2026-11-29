@@ -16,7 +16,7 @@ bool isMissingSchema(Object error) =>
 String friendlyError(Object error) {
   if (isMissingSchema(error)) {
     return "Bu bo'lim uchun baza hali tayyorlanmagan. Administrator "
-        'supabase/super_app.sql faylini ishga tushirishi kerak.';
+        'supabase/migrations dagi fayllarni ishga tushirishi kerak.';
   }
   if (error is AuthException) {
     final m = error.message.toLowerCase();
@@ -53,7 +53,7 @@ String friendlyError(Object error) {
     }
     if (m.contains('database error saving new user')) {
       return "Ro'yxatdan o'tishda baza xatosi yuz berdi. Supabase'da "
-          'supabase/roles_setup.sql ishga tushirilganini tekshiring.';
+          'supabase/migrations ishga tushirilganini tekshiring.';
     }
     if (m.contains('signups not allowed') || m.contains('signup is disabled')) {
       return "Ro'yxatdan o'tish vaqtincha o'chirilgan. Supabase Auth "
