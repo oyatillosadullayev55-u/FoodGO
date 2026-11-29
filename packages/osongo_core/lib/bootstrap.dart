@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/app_flavor.dart';
 import 'core/constants/env.dart';
+import 'core/errors/error_mapper.dart';
 import 'core/router/app_router.dart';
 import 'core/utils/auth_link.dart';
 
@@ -45,6 +46,7 @@ Future<void> bootstrap({
 
   runApp(
     ProviderScope(
+      retry: appRetry,
       child: OsonGoApp(
         initialRecovery: fromRecoveryLink,
         recoveryLinkError: linkError,

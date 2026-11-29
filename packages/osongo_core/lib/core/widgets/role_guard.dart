@@ -69,7 +69,7 @@ class RoleGuard extends ConsumerWidget {
                 'Bu bo\'lim sizning rolingiz uchun ochiq emas. '
                 'Sizning rolingiz: ${p.role.label}.',
             actionLabel: 'O\'z panelimga o\'tish',
-            onAction: () => context.go(homeRouteFor(p)),
+            onAction: () => context.go(AppRoutes.gate),
             onSignOut: () => _signOut(context, ref),
           );
         }

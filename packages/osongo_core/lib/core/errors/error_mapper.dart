@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Jadval, ustun yoki funksiya bazada yo'q (migratsiya ishga tushirilmagan).
@@ -12,6 +14,28 @@ bool isMissingSchema(Object error) =>
       'PGRST204',
       'PGRST205',
     }.contains(error.code);
+
+/// Internet yoki serverga ulanib bo'lmadi (qayta urinish foyda berishi mumkin).
+bool isNetworkError(Object error) {
+  if (error is TimeoutException) return true;
+  final text = error.toString().toLowerCase();
+  return text.contains('socketexception') ||
+      text.contains('failed host lookup') ||
+      text.contains('clientexception') ||
+      text.contains('xmlhttprequest error') ||
+      text.contains('connection refused') ||
+      text.contains('connection closed') ||
+      text.contains('network is unreachable');
+}
+
+/// Riverpod uchun qayta urinish: faqat tarmoq xatosida, ko'pi bilan 2 marta
+/// (1 va 2 soniyadan keyin). Ruxsat, ma'lumot yoki baza tuzilishi xatosida
+/// qayta urinish foyda bermaydi: foydalanuvchi darhol xabar va "Qayta urinish"
+/// tugmasini ko'radi.
+Duration? appRetry(int retryCount, Object error) {
+  if (retryCount >= 2 || !isNetworkError(error)) return null;
+  return Duration(seconds: 1 << retryCount);
+}
 
 String friendlyError(Object error) {
   if (isMissingSchema(error)) {
@@ -110,11 +134,6 @@ String friendlyError(Object error) {
         ? error.message
         : "Ma'lumotlarni olishda xatolik yuz berdi";
   }
-  final text = error.toString().toLowerCase();
-  if (text.contains('socketexception') ||
-      text.contains('failed host lookup') ||
-      text.contains('clientexception')) {
-    return "Internet bilan aloqa yo'q";
-  }
+  if (isNetworkError(error)) return "Internet bilan aloqa yo'q";
   return 'Kutilmagan xatolik yuz berdi';
 }

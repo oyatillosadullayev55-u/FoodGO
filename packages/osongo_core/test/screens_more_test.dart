@@ -44,9 +44,9 @@ class _FilledCart extends CartNotifier {
   );
 }
 
-List<Override> _overrides() => [
+List<Override> _overrides([UserProfile user = customer]) => [
   supabaseProvider.overrideWithValue(_offline),
-  profileProvider.overrideWith((ref) => customer),
+  profileProvider.overrideWith((ref) => user),
   notificationsProvider.overrideWith((ref) => notifications),
   cartProvider.overrideWith(_FilledCart.new),
   restaurantProvider.overrideWith((ref, id) => restaurants.first),
@@ -124,6 +124,32 @@ void main() {
     mockMapCacheDirectory();
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets("mehmon buyurtmalar sahifasida kirish taklifini ko'radi", (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      overrides: _overrides(
+        const UserProfile(
+          id: 'guest_user',
+          role: UserRole.customer,
+          fullName: 'Mehmon',
+        ),
+      ),
+      routes: customerRoutes(),
+      route: AppRoutes.customerOrders,
+    );
+    expect(find.text('Kirish'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.text('Profil'));
+    await settle(tester);
+    expect(find.text('Buyurtma berish uchun hisobingizga kiring'), findsOneWidget);
+    expect(find.textContaining('+998 90 123 45 67'), findsNothing);
+    expect(find.textContaining('ball'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
 
   final routes = <String, String>{
     'restaurant': AppRoutes.restaurantPath('r1'),

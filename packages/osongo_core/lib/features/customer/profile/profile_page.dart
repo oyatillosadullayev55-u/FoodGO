@@ -83,26 +83,19 @@ class ProfilePage extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                p.fullName ?? 'Foydalanuvchi',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified_rounded,
-                                size: 18,
-                                color: AppColors.primaryDark,
-                              ),
-                            ],
+                          Text(
+                            p.fullName ?? 'Foydalanuvchi',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                            ),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            p.phone ?? '+998 90 123 45 67',
+                            p.id == 'guest_user'
+                                ? 'Buyurtma berish uchun hisobingizga kiring'
+                                : (p.phone ?? p.email ?? ''),
                             style: const TextStyle(
                               color: AppColors.grey,
                               fontSize: 13,
@@ -111,110 +104,10 @@ class ProfilePage extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        size: 20,
-                        color: AppColors.grey,
-                      ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Profilni tahrirlash')),
-                        );
-                      },
-                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-
-              // 2. OsonGo Plus Kartasi
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF232328), Color(0xFF141416)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.star_rounded,
-                                size: 16,
-                                color: AppColors.onPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'OsonGo Club',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Text(
-                            'Obuna faol',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      '14 850 ball',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 26,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Ballarni OsonGo buyurtmalarida sarflang (1 ball = 1 so\'m)',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
 
               // 3. Rolga mos boshqaruv paneli
               if (p.role != UserRole.customer || p.ownsRestaurant) ...[
@@ -265,19 +158,19 @@ class ProfilePage extends ConsumerWidget {
                     icon: Icons.location_on_rounded,
                     title: 'Mening manzillarim',
                     subtitle: 'Uy, Ishxona va boshqa manzillar',
-                    onTap: () {},
+                    onTap: () => _comingSoon(context),
                   ),
                   _MenuItem(
                     icon: Icons.account_balance_wallet_rounded,
                     title: 'To\'lov usullari & OsonGo Pay',
                     subtitle: 'Bank kartalarini boshqarish',
-                    onTap: () {},
+                    onTap: () => _comingSoon(context),
                   ),
                   _MenuItem(
                     icon: Icons.local_offer_rounded,
                     title: 'Promokodlar va Chegirmalar',
                     subtitle: 'Faol bonuslar va sovg\'alar',
-                    onTap: () {},
+                    onTap: () => _comingSoon(context),
                   ),
                 ],
               ),
@@ -296,13 +189,19 @@ class ProfilePage extends ConsumerWidget {
                     icon: Icons.headset_mic_rounded,
                     title: 'Qo\'llab-quvvatlash xizmati',
                     subtitle: 'Yordam va savollar',
-                    onTap: () {},
+                    onTap: () => _comingSoon(context),
                   ),
                   _MenuItem(
                     icon: Icons.info_outline_rounded,
                     title: 'Ilova haqida',
                     subtitle: 'OsonGo v1.0.0',
-                    onTap: () {},
+                    onTap: () => showAboutDialog(
+                      context: context,
+                      applicationName: AppFlavor.current.appName,
+                      applicationVersion: "1.0.0",
+                      applicationLegalese:
+                          "Ovqat, magazinlar, ustalar va yetkazib berish.",
+                    ),
                   ),
                 ],
               ),
@@ -444,5 +343,13 @@ class _MenuItem {
 
 /// Restoranga egalik qiladigan mijoz hisobi restoran ilovasidan foydalanadi.
 AppFlavor _panelApp(UserProfile p) => AppFlavor.forRole(
-  p.ownsRestaurant && p.role == UserRole.customer ? UserRole.restaurant : p.role,
+  p.ownsRestaurant && p.role == UserRole.customer
+      ? UserRole.restaurant
+      : p.role,
 );
+
+/// Hali ishlab chiqilmagan bo'lim.
+void _comingSoon(BuildContext context) => ScaffoldMessenger.of(context)
+    .showSnackBar(
+      const SnackBar(content: Text("Bu bo'lim tez orada ishga tushadi")),
+    );

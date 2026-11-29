@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_flavor.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/content_frame.dart';
-import '../../../core/widgets/role_guard.dart';
 import '../data/auth_repository.dart';
 import '../data/user_profile.dart';
 import '../providers/auth_providers.dart';
@@ -85,13 +85,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
     if (!mounted) return;
 
+    // Email boshqa ilovaning xodimiga tegishli bo'lsa (masalan kuryer), gate
+    // qaysi ilovadan foydalanish kerakligini ko'rsatadi.
+    if (!AppFlavor.current.accepts(profile)) {
+      context.go(AppRoutes.gate);
+      return;
+    }
+
     final route = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _DestinationDialog(profile: profile),
     );
     if (!mounted) return;
-    context.go(route ?? homeRouteFor(profile));
+    context.go(route ?? AppFlavor.current.homeRoute);
   }
 
   Future<void> _showConfirmationDialog() async {
@@ -372,34 +379,6 @@ class _DestinationDialog extends StatelessWidget {
       ),
     ];
 
-    if (profile.role == UserRole.admin) {
-      items.insert(
-        0,
-        const _Destination(
-          'Admin panel',
-          Icons.admin_panel_settings_outlined,
-          AppRoutes.adminHome,
-        ),
-      );
-    } else if (profile.role == UserRole.restaurant || profile.ownsRestaurant) {
-      items.insert(
-        0,
-        const _Destination(
-          'Restoran paneli',
-          Icons.restaurant_outlined,
-          AppRoutes.restaurantHome,
-        ),
-      );
-    } else if (profile.role == UserRole.courier) {
-      items.insert(
-        0,
-        const _Destination(
-          'Kuryer paneli',
-          Icons.delivery_dining_outlined,
-          AppRoutes.courierHome,
-        ),
-      );
-    }
     return items;
   }
 

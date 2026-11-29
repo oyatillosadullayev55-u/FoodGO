@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -281,6 +283,43 @@ void main() {
       expect(date.validate('2026-12-31'), isNull);
       expect(date.validate(''), isNull);
       expect(date.parse('  '), isNull);
+    });
+  });
+
+  group('Xatolar va yo\'naltirish', () {
+    test('faqat tarmoq xatosi 2 martagacha qayta uriniladi', () {
+      final network = Exception('ClientException: Failed host lookup');
+      expect(appRetry(0, network), const Duration(seconds: 1));
+      expect(appRetry(1, network), const Duration(seconds: 2));
+      expect(appRetry(2, network), isNull);
+      expect(appRetry(0, TimeoutException('x')), isNotNull);
+      // Ruxsat, tizimga kirmaganlik va baza xatolari darhol ko'rsatiladi.
+      expect(appRetry(0, AuthException('Tizimga kirilmagan')), isNull);
+      expect(
+        appRetry(0, const PostgrestException(message: 'x', code: '42P01')),
+        isNull,
+      );
+      expect(friendlyError(network), "Internet bilan aloqa yo'q");
+    });
+
+    test("har bir ilova o'z bosh sahifasiga boradi", () {
+      final routes = {
+        AppFlavor.restaurant: restaurantRoutes(),
+        AppFlavor.shop: shopRoutes(),
+        AppFlavor.master: masterRoutes(),
+        AppFlavor.courier: courierRoutes(),
+        AppFlavor.admin: adminRoutes(),
+        AppFlavor.customer: customerRoutes(),
+      };
+      for (final MapEntry(key: app, value: r) in routes.entries) {
+        final router = GoRouter(routes: r, initialLocation: app.homeRoute);
+        addTearDown(router.dispose);
+        expect(
+          router.configuration.findMatch(Uri.parse(app.homeRoute)).isError,
+          isFalse,
+          reason: app.name,
+        );
+      }
     });
   });
 

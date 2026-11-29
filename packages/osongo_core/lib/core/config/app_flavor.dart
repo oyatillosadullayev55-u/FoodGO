@@ -1,4 +1,5 @@
 import '../../features/auth/data/user_profile.dart';
+import '../router/app_router.dart';
 
 /// OsonGo oltita alohida ilovadan iborat (`apps/` papkasi). Hammasi bitta
 /// Supabase bazasi orqali bir-biri bilan ishlaydi. Qaysi ilova ishlayotgani
@@ -40,6 +41,16 @@ enum AppFlavor {
     UserRole.master => AppFlavor.master,
     UserRole.courier => AppFlavor.courier,
     UserRole.admin => AppFlavor.admin,
+  };
+
+  /// Shu ilovaning bosh sahifasi. Har ilovada faqat o'z sahifalari bor,
+  /// shuning uchun boshqa ilovaning paneliga yo'naltirilmaydi.
+  String get homeRoute => switch (this) {
+    AppFlavor.customer => AppRoutes.customerHome,
+    AppFlavor.restaurant || AppFlavor.shop => AppRoutes.restaurantHome,
+    AppFlavor.master => AppRoutes.masterHome,
+    AppFlavor.courier => AppRoutes.courierHome,
+    AppFlavor.admin => AppRoutes.adminHome,
   };
 
   /// MaterialApp sarlavhasi (brauzer oynasida ko'rinadi).

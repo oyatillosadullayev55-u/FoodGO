@@ -6,7 +6,6 @@ import '../../../core/config/app_flavor.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/role_guard.dart';
 import '../data/user_profile.dart';
 import '../providers/auth_providers.dart';
 
@@ -54,7 +53,7 @@ class RoleGatePage extends ConsumerWidget {
               );
             }
 
-            _goAfterBuild(context, homeRouteFor(p));
+            _goAfterBuild(context, flavor.homeRoute);
             return const CircularProgressIndicator();
           },
           error: (e, _) => Padding(

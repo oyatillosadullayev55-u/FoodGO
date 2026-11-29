@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/error_mapper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
@@ -513,10 +514,15 @@ class _PopularProducts extends ConsumerWidget {
     final value = ref.watch(shopProductsProvider(null));
     final items = value.asData?.value ?? const <StoreProduct>[];
     if (items.isEmpty) {
+      final failed = value.hasError && !value.isLoading;
       return SoftCard(
-        onTap: () => context.push(AppRoutes.products),
+        onTap: failed
+            ? () => ref.invalidate(shopProductsProvider(null))
+            : () => context.push(AppRoutes.products),
         child: Text(
-          value.isLoading
+          failed
+              ? "${friendlyError(value.error!)}. Qayta urinish uchun bosing."
+              : value.isLoading
               ? 'Yuklanmoqda...'
               : "Mahsulotlar tez orada shu yerda ko'rinadi",
           style: const TextStyle(color: AppColors.grey, fontSize: 13),

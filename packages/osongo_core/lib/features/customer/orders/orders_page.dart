@@ -11,6 +11,7 @@ import '../../../core/widgets/content_frame.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../models/food_order.dart';
+import '../../auth/providers/auth_providers.dart';
 import 'orders_providers.dart';
 import 'service_requests_tab.dart';
 
@@ -54,11 +55,35 @@ class StatusChip extends StatelessWidget {
 }
 
 /// Mahsulot buyurtmalari va usta xizmatlari tarixi.
-class OrdersPage extends StatelessWidget {
+class OrdersPage extends ConsumerWidget {
   const OrdersPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isGuest = ref.watch(
+      profileProvider.select((p) => p.asData?.value.id == 'guest_user'),
+    );
+    if (isGuest) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Buyurtmalar')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const EmptyView(
+                icon: Icons.receipt_long_rounded,
+                title: "Buyurtmalaringiz shu yerda ko'rinadi",
+                message: 'Buyurtma berish va kuzatish uchun hisobingizga kiring.',
+              ),
+              FilledButton(
+                onPressed: () => context.push(AppRoutes.login),
+                child: const Text('Kirish'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return DefaultTabController(
       length: 2,
       child: Scaffold(
