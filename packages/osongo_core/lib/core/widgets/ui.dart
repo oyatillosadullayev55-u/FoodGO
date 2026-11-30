@@ -73,7 +73,7 @@ class SoftCard extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(14),
     this.margin = EdgeInsets.zero,
-    this.radius = 18,
+    this.radius = 16,
     this.color,
   });
 
@@ -92,18 +92,16 @@ class SoftCard extends StatelessWidget {
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: shape,
-        boxShadow: [
-          if (!isDark)
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.07),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-        ],
+        boxShadow: isDark ? null : AppColors.cardShadow,
       ),
       child: Material(
         color: color ?? (isDark ? AppColors.darkSurface : Colors.white),
-        borderRadius: shape,
+        shape: RoundedRectangleBorder(
+          borderRadius: shape,
+          side: isDark || color != null
+              ? BorderSide.none
+              : const BorderSide(color: AppColors.cardBorder),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -240,7 +238,7 @@ class PromoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         height: height,
@@ -333,10 +331,13 @@ class PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = filled ? Colors.white : AppColors.primary;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: small ? 9 : 12, vertical: 7),
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 12 : 16,
+        vertical: small ? 8 : 10,
+      ),
       decoration: BoxDecoration(
         color: filled ? AppColors.primaryLight : Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -792,12 +793,14 @@ class InkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.ink,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+      child: Ink(
+        decoration: const BoxDecoration(gradient: AppColors.brandGradient),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
       ),
     );
   }

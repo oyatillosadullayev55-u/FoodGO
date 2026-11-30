@@ -56,7 +56,11 @@ String waitingText(Duration d) {
 
 /// Restoran va magazin uchun buyurtmalar taxtasi.
 class OrderBoard extends ConsumerStatefulWidget {
-  const OrderBoard({super.key, required this.restaurantId, required this.isShop});
+  const OrderBoard({
+    super.key,
+    required this.restaurantId,
+    required this.isShop,
+  });
 
   final String restaurantId;
   final bool isShop;
@@ -111,9 +115,8 @@ class _OrderBoardState extends ConsumerState<OrderBoard> {
       ref.invalidate(restaurantOrdersProvider(widget.restaurantId));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     } finally {
       if (mounted) setState(() => _busy.remove(order.id));
@@ -340,61 +343,61 @@ class _OrderCard extends StatelessWidget {
 }
 
 void _showOrderDetails(BuildContext context, FoodOrder o) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (ctx) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Buyurtma #${o.id.substring(0, 8)}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-            Text(
-              DateFormat('dd.MM.yyyy HH:mm').format(o.createdAt),
-              style: const TextStyle(color: AppColors.grey),
-            ),
-            const SizedBox(height: 10),
-            StatusPill(o.status.label, color: AppColors.primary),
-            const SizedBox(height: 12),
-            OrderLinesView(orderId: o.id),
-            const Divider(height: 24),
-            Text('Jami: ${formatSom(o.total)}'),
-            const SizedBox(height: 8),
-            Text('Manzil: ${o.addressText}'),
-            if (o.note != null && o.note!.isNotEmpty) Text('Izoh: ${o.note}'),
-            TextButton.icon(
-              onPressed: () => callPhone(context, o.phone),
-              icon: const Icon(Icons.phone_rounded),
-              label: Text(o.phone),
-            ),
-            if (o.destination != null)
-              AppMap(
-                points: [
-                  if (o.restaurantLocation != null)
-                    MapPoint(
-                      point: o.restaurantLocation!,
-                      icon: Icons.storefront_rounded,
-                      color: AppColors.primary,
-                    ),
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (ctx) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Buyurtma #${o.id.substring(0, 8)}',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+          ),
+          Text(
+            DateFormat('dd.MM.yyyy HH:mm').format(o.createdAt),
+            style: const TextStyle(color: AppColors.grey),
+          ),
+          const SizedBox(height: 10),
+          StatusPill(o.status.label, color: AppColors.primary),
+          const SizedBox(height: 12),
+          OrderLinesView(orderId: o.id),
+          const Divider(height: 24),
+          Text('Jami: ${formatSom(o.total)}'),
+          const SizedBox(height: 8),
+          Text('Manzil: ${o.addressText}'),
+          if (o.note != null && o.note!.isNotEmpty) Text('Izoh: ${o.note}'),
+          TextButton.icon(
+            onPressed: () => callPhone(context, o.phone),
+            icon: const Icon(Icons.phone_rounded),
+            label: Text(o.phone),
+          ),
+          if (o.destination != null)
+            AppMap(
+              points: [
+                if (o.restaurantLocation != null)
                   MapPoint(
-                    point: o.destination!,
-                    icon: Icons.home_rounded,
-                    color: AppColors.accentRed,
+                    point: o.restaurantLocation!,
+                    icon: Icons.storefront_rounded,
+                    color: AppColors.primary,
                   ),
-                ],
-                zoom: 13,
-                height: 180,
-                interactive: false,
-              ),
-          ],
-        ),
+                MapPoint(
+                  point: o.destination!,
+                  icon: Icons.home_rounded,
+                  color: AppColors.accentRed,
+                ),
+              ],
+              zoom: 13,
+              height: 180,
+              interactive: false,
+            ),
+        ],
       ),
-    );
+    ),
+  );
 }
 
 /// Telefondagi ish maydoni: bugungi ko'rsatkichlar, faol buyurtmalar va
@@ -447,10 +450,7 @@ class _Workspace extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        const Text(
-          'Bugungi faoliyat',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-        ),
+        _TodayRevenue(sales: todaySales, growth: growth),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -464,9 +464,9 @@ class _Workspace extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: MetricCard(
-                label: 'Bugungi savdo',
-                value: compactSom(todaySales),
-                hint: growth == null ? "so'm" : "so'm · $growth",
+                label: 'Faol buyurtmalar',
+                value: '${active.length}',
+                hint: isShop ? "yig'ilmoqda" : 'oshxonada',
               ),
             ),
           ],
@@ -508,6 +508,67 @@ class _Workspace extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Gradient karta: bugungi tushum va kechagiga nisbatan o'sish.
+class _TodayRevenue extends StatelessWidget {
+  const _TodayRevenue({required this.sales, required this.growth});
+
+  final int sales;
+  final String? growth;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: CapsLabel('Bugungi tushum', color: Colors.white70),
+              ),
+              if (growth != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    growth!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            formatSom(sales),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Bekor qilinganlarsiz, mahsulotlar summasi',
+            style: TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 }

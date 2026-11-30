@@ -189,9 +189,14 @@ await test('magazin → kuryer → yetkazildi: komissiya, moliya va xabar', asyn
   await as('other');
   await fails('select * from public.get_order_courier($1)', [delivered], /Ruxsat/);
   await as('courier');
-  for (const s of ['picked_up', 'on_the_way', 'delivered']) {
+  for (const s of ['picked_up', 'on_the_way']) {
     await db.query('select public.set_order_status($1, $2)', [delivered, s]);
   }
+  await fails("select public.set_order_status($1, 'delivered')", [delivered], /PIN/);
+  await as('customer');
+  const { code } = await one('select code from public.order_delivery_codes where order_id = $1', [delivered]);
+  await as('courier');
+  await db.query('select public.confirm_delivery($1, $2)', [delivered, code]);
   await as('customer');
   const after = await one('select * from public.get_order_courier($1)', [delivered]);
   assert.equal(after.lat, null, 'yetkazilgach joylashuv yashiriladi');
@@ -199,6 +204,37 @@ await test('magazin → kuryer → yetkazildi: komissiya, moliya va xabar', asyn
   await as('owner');
   const t = await one('select * from public.transactions where order_id = $1', [delivered]);
   assert.equal(t.amount, Math.round(1990000 * 0.07));
+});
+
+await test("PIN kod: faqat mijoz ko'radi, xato kod sanaladi, 5 martadan keyin bloklanadi", async () => {
+  const id = await placeOrder(1);
+  await as('owner');
+  for (const s of ['accepted', 'preparing', 'ready_for_pickup']) {
+    await db.query('select public.set_order_status($1, $2)', [id, s]);
+  }
+  await as('courier');
+  await db.query('select public.claim_order($1)', [id]);
+  assert.equal((await rows('select * from public.order_delivery_codes where order_id = $1', [id])).length, 0,
+    "kuryer kodni ko'rmaydi");
+  await fails("insert into public.order_delivery_codes (order_id, code) values ($1, '0000') on conflict (order_id) do update set code = '0000'", [id], /permission|row-level/);
+  await as('other');
+  assert.equal((await rows('select * from public.order_delivery_codes where order_id = $1', [id])).length, 0);
+  await as('customer');
+  const { code } = await one('select code from public.order_delivery_codes where order_id = $1', [id]);
+  assert.match(code, /^[0-9]{4}$/);
+  const wrong = code === '0000' ? '1111' : '0000';
+  await as('courier');
+  await fails("select public.confirm_delivery($1, $2)", [id, code], /olib keting/);
+  await db.query("select public.set_order_status($1, 'picked_up')", [id]);
+  const r1 = await one('select public.confirm_delivery($1, $2) r', [id, wrong]);
+  assert.deepEqual(r1.r, { ok: false, left: 4 });
+  for (let i = 0; i < 4; i++) await db.query('select public.confirm_delivery($1, $2)', [id, wrong]);
+  await fails('select public.confirm_delivery($1, $2)', [id, code], /Juda ko'p/);
+  await as('other');
+  await fails('select public.confirm_delivery($1, $2)', [id, code], /Ruxsat/);
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'delivered')", [id]);
+  assert.equal((await one('select status from public.orders where id = $1', [id])).status, 'delivered');
 });
 
 await test('mijoz buyurtmani bir marta baholaydi, reyting yangilanadi', async () => {
@@ -309,8 +345,9 @@ await test('analitika va firibgarlik faqat admin uchun', async () => {
   assert.ok(signals.includes('order_burst'), String(signals));
   const a = (await one('select public.admin_analytics(7) a')).a;
   assert.equal(a.daily.length, 7);
-  assert.equal(a.delivered, 1);
-  assert.equal(a.commission, Math.round(1990000 * 0.07) + 24000);
+  // Ikkinchisi: PIN testida admin yopgan buyurtma.
+  assert.equal(a.delivered, 2);
+  assert.equal(a.commission, 2 * Math.round(1990000 * 0.07) + 24000);
   assert.equal(a.top_stores[0].name, 'TechnoMart');
 });
 

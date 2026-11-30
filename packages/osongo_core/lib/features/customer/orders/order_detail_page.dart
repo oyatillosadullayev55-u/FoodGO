@@ -15,6 +15,7 @@ import '../../../models/food_order.dart';
 import '../../../models/marketplace.dart';
 import '../../marketplace/marketplace_providers.dart';
 import '../support/feedback_dialogs.dart';
+import 'delivery_pin_card.dart';
 import 'orders_providers.dart';
 
 /// Buyurtmani jonli kuzatish: xarita, kuryer va bosqichlar.
@@ -52,9 +53,8 @@ class OrderDetailPage extends ConsumerWidget {
       ref.invalidate(ordersProvider);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
@@ -94,6 +94,7 @@ class OrderDetailPage extends ConsumerWidget {
               children: [
                 _TrackingMap(order: o, courier: courier),
                 _StatusCard(order: o, status: status, courier: courier),
+                if (status.isActive) DeliveryPinCard(orderId: o.id),
                 const SizedBox(height: 18),
                 const SectionHeader('Buyurtma tarkibi'),
                 const SizedBox(height: 8),

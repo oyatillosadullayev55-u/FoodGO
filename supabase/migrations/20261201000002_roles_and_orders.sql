@@ -301,6 +301,15 @@ begin
     if o.status not in ('courier_assigned', 'picked_up', 'on_the_way') then
       raise exception 'Bu buyurtma hali kuryerga biriktirilmagan';
     end if;
+    -- PIN kodli buyurtma faqat confirm_delivery() bilan yopiladi (05-migratsiya).
+    if p_new_status = 'delivered'
+       and to_regclass('public.order_delivery_codes') is not null then
+      if exists (
+        select 1 from public.order_delivery_codes where order_id = o.id
+      ) then
+        raise exception 'Topshirish uchun mijozning PIN kodini kiriting';
+      end if;
+    end if;
   elsif v_customer then
     if p_new_status <> 'cancelled' then
       raise exception 'Mijoz faqat bekor qila oladi';

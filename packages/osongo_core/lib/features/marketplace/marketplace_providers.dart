@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/errors/error_mapper.dart';
+import '../../core/utils/offline_cache.dart';
 import '../../models/food_category.dart';
 import '../../models/marketplace.dart';
 import '../../models/restaurant.dart';
@@ -59,9 +60,13 @@ const kDefaultServices = <ServiceModule>[
   ),
 ];
 
+/// Katalog sahifadan chiqilgach ham shuncha vaqt xotirada turadi.
+const catalogKeepAlive = Duration(minutes: 5);
+
 final servicesProvider = FutureProvider.autoDispose<List<ServiceModule>>((
   ref,
 ) async {
+  ref.cacheFor(catalogKeepAlive);
   try {
     return await ref.watch(marketplaceRepositoryProvider).fetchServices();
   } catch (e) {
@@ -70,16 +75,19 @@ final servicesProvider = FutureProvider.autoDispose<List<ServiceModule>>((
   }
 });
 
-final promotionsProvider = FutureProvider.autoDispose<List<Promotion>>(
-  (ref) => ref.watch(marketplaceRepositoryProvider).fetchPromotions(),
-);
+final promotionsProvider = FutureProvider.autoDispose<List<Promotion>>((ref) {
+  ref.cacheFor(catalogKeepAlive);
+  return ref.watch(marketplaceRepositoryProvider).fetchPromotions();
+});
 
-final regionsProvider = FutureProvider.autoDispose<List<Region>>(
-  (ref) => ref.watch(marketplaceRepositoryProvider).fetchRegions(),
-);
+final regionsProvider = FutureProvider.autoDispose<List<Region>>((ref) {
+  ref.cacheFor(catalogKeepAlive);
+  return ref.watch(marketplaceRepositoryProvider).fetchRegions();
+});
 
 final categoriesByKindProvider = FutureProvider.autoDispose
     .family<List<FoodCategory>, String>((ref, kind) async {
+      ref.cacheFor(catalogKeepAlive);
       final catalog = ref.watch(catalogRepositoryProvider);
       try {
         return await ref
@@ -96,18 +104,20 @@ final categoriesByKindProvider = FutureProvider.autoDispose
 
 /// Restoran yoki magazinlar ro'yxati.
 final storesProvider = FutureProvider.autoDispose
-    .family<List<Restaurant>, ({String kind, String? categoryId})>(
-      (ref, args) => ref
+    .family<List<Restaurant>, ({String kind, String? categoryId})>((ref, args) {
+      ref.cacheFor(catalogKeepAlive);
+      return ref
           .watch(catalogRepositoryProvider)
-          .fetchRestaurants(kind: args.kind, categoryId: args.categoryId),
-    );
+          .fetchRestaurants(kind: args.kind, categoryId: args.categoryId);
+    });
 
 final shopProductsProvider = FutureProvider.autoDispose
-    .family<List<StoreProduct>, String?>(
-      (ref, categoryId) => ref
+    .family<List<StoreProduct>, String?>((ref, categoryId) {
+      ref.cacheFor(catalogKeepAlive);
+      return ref
           .watch(marketplaceRepositoryProvider)
-          .fetchShopProducts(categoryId: categoryId),
-    );
+          .fetchShopProducts(categoryId: categoryId);
+    });
 
 /// Qidiruvdagi qo'shimcha natijalar: mahsulotlar va ustalar.
 /// Super-app migratsiyasi bo'lmagan bazada bo'sh qaytadi.
@@ -134,11 +144,12 @@ final searchExtrasProvider = FutureProvider.autoDispose
     });
 
 final mastersProvider = FutureProvider.autoDispose
-    .family<List<Master>, String?>(
-      (ref, categoryId) => ref
+    .family<List<Master>, String?>((ref, categoryId) {
+      ref.cacheFor(catalogKeepAlive);
+      return ref
           .watch(marketplaceRepositoryProvider)
-          .fetchMasters(categoryId: categoryId),
-    );
+          .fetchMasters(categoryId: categoryId);
+    });
 
 final masterProvider = FutureProvider.autoDispose.family<Master, String>(
   (ref, id) => ref.watch(marketplaceRepositoryProvider).fetchMaster(id),
@@ -155,10 +166,9 @@ final myServiceRequestsProvider =
       (ref) => ref.watch(marketplaceRepositoryProvider).watchMyRequests(),
     );
 
-final notificationsProvider =
-    FutureProvider.autoDispose<List<AppNotification>>(
-      (ref) => ref.watch(marketplaceRepositoryProvider).fetchNotifications(),
-    );
+final notificationsProvider = FutureProvider.autoDispose<List<AppNotification>>(
+  (ref) => ref.watch(marketplaceRepositoryProvider).fetchNotifications(),
+);
 
 /// Kuryer joylashuvi: har 10 soniyada yangilanadi.
 final orderCourierProvider = StreamProvider.autoDispose

@@ -66,6 +66,10 @@ o'z ilovasida ko'radi.
 taxminiy vaqt va kuryerga qo'ng'iroq tugmasi ko'rinadi. Holat o'zgarsa,
 **Xabarlar** bo'limiga xabar keladi.
 
+**Topshirish kodi.** Kuzatuv sahifasida 4 xonali kod turadi. Buyurtmani
+qo'lingizga olgach, shu kodni kuryerga ayting: kuryer kodsiz buyurtmani
+"Yetkazildi" qila olmaydi. Kodni oldindan hech kimga bermang.
+
 Buyurtmani do'kon tayyorlashni boshlaguncha bekor qilish mumkin.
 Yetkazilgandan keyin **Baholash** va muammo bo'lsa **Muammo haqida xabar
 berish** tugmalari chiqadi.
@@ -126,9 +130,12 @@ tasdiqlaguncha mijozlarga ko'rinmaydi — tepada sariq ogohlantirish turadi.
    ololmaydi).
 3. Do'kondan olgach **Olib ketdim** → **Yo'lga chiqdim** →
    **Yetkazib berdim**. Mijozdan naqd summani oling.
-4. **Xarita** bo'limida yo'nalish ko'rinadi. Faol buyurtma paytida
+4. **Yetkazib berdim** bosilganda raqamli klaviatura chiqadi. Mijozdan
+   ilovasidagi 4 xonali **PIN kod**ni so'rang va kiriting. 5 marta xato
+   kiritilsa, buyurtmani administrator yopadi.
+5. **Xarita** bo'limida yo'nalish ko'rinadi. Faol buyurtma paytida
    joylashuvingiz mijozga ko'rinadi — ilovani ochiq tuting.
-5. **Daromad** — kunlik va oylik hisob.
+6. **Daromad** — kunlik va oylik hisob.
 
 Joylashuvga ruxsat so'ralganda **Ruxsat berish** ni tanlang.
 
@@ -160,7 +167,13 @@ Har hisob faqat o'z ilovasiga kiradi. Masalan, kuryer hisobi bilan
 OsonGo Kuryer ilovasiga kiring. Ekranda qaysi ilova kerakligi yozilgan.
 
 **"Internet bilan aloqa yo'q".**
-Internetni tekshiring va **Qayta urinish** ni bosing.
+Internetni tekshiring va **Qayta urinish** ni bosing. Avval ochilgan
+do'kon, mahsulot va ustalar internetsiz ham ko'rinadi. Buyurtma berish
+uchun esa internet kerak.
+
+**Savatim yo'qolmaydimi?**
+Yo'q. Savat, sevimlilar va tanlangan shahar telefonda saqlanadi: ilovani
+yopib ochsangiz ham joyida turadi.
 
 **Parolni unutdim.**
 Kirish sahifasida **Parolni unutdingizmi?** → emailingizga kelgan
@@ -176,3 +189,4 @@ Hozircha faqat naqd — kuryerga yoki ustaga beriladi.
 ---
 
 Texnik hujjat (dasturchilar uchun): [README](../README.md).
+Dizayn va ekranlar holati: [DIZAYN.md](DIZAYN.md).

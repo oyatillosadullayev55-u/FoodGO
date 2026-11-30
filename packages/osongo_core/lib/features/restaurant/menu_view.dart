@@ -20,10 +20,31 @@ import '../marketplace/marketplace_providers.dart';
 const lowStockLimit = 5;
 
 /// Restoran menyusi yoki magazin mahsulotlari (ombor bilan).
-class MenuView extends ConsumerWidget {
+class MenuView extends ConsumerStatefulWidget {
   const MenuView({super.key, required this.store});
 
   final Restaurant store;
+
+  @override
+  ConsumerState<MenuView> createState() => _MenuViewState();
+}
+
+class _MenuViewState extends ConsumerState<MenuView> {
+  Restaurant get store => widget.store;
+  String _query = '';
+  bool _reviving = false;
+
+  /// Stop-listdagi hamma narsani yana sotuvga chiqaradi.
+  Future<void> _clearStopList(List<Product> stopped) async {
+    setState(() => _reviving = true);
+    final repo = ref.read(deliveryRepositoryProvider);
+    await _run(context, ref, () async {
+      for (final p in stopped) {
+        await repo.updateProduct(p.id, {'is_available': true});
+      }
+    });
+    if (mounted) setState(() => _reviving = false);
+  }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, [Product? p]) async {
     final saved = await showDialog<bool>(
@@ -43,9 +64,8 @@ class MenuView extends ConsumerWidget {
       ref.invalidate(restaurantProductsProvider(store.id));
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
@@ -78,7 +98,7 @@ class MenuView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final provider = restaurantProductsProvider(store.id);
     final noun = store.isShop ? 'Mahsulot' : 'Taom';
 
@@ -108,9 +128,56 @@ class MenuView extends ConsumerWidget {
                         (p) => p.stock != null && p.stock! <= lowStockLimit,
                       )
                       .length;
+                  final stopped = [
+                    for (final p in products)
+                      if (!p.isAvailable) p,
+                  ];
+                  final q = _query.trim().toLowerCase();
+                  final shown = q.isEmpty
+                      ? products
+                      : [
+                          for (final p in products)
+                            if (p.name.toLowerCase().contains(q)) p,
+                        ];
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                     children: [
+                      if (products.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: MetricCard(
+                                label: store.isShop
+                                    ? 'Jami mahsulotlar'
+                                    : 'Jami taomlar',
+                                value: '${products.length}',
+                                hint:
+                                    '${products.length - stopped.length} ta sotuvda',
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: MetricCard(
+                                label: 'Stop-listda',
+                                value: '${stopped.length}',
+                                hint: stopped.isEmpty
+                                    ? 'hammasi sotuvda'
+                                    : "vaqtincha yo'q",
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          onChanged: (v) => setState(() => _query = v),
+                          decoration: InputDecoration(
+                            hintText:
+                                '${noun.toLowerCase()} nomi bo\'yicha qidirish',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       if (low > 0)
                         SoftCard(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -127,7 +194,16 @@ class MenuView extends ConsumerWidget {
                               : Icons.fastfood_rounded,
                           title: '$noun hali qo\'shilmagan',
                         ),
-                      for (final p in products)
+                      if (products.isNotEmpty && shown.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Text(
+                            'Hech narsa topilmadi',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.grey),
+                          ),
+                        ),
+                      for (final p in shown)
                         _ProductRow(
                           product: p,
                           showStock: store.isShop,
@@ -139,6 +215,39 @@ class MenuView extends ConsumerWidget {
                             () => ref
                                 .read(deliveryRepositoryProvider)
                                 .updateProduct(p.id, {'is_available': v}),
+                          ),
+                        ),
+                      if (stopped.isNotEmpty)
+                        SoftCard(
+                          margin: const EdgeInsets.only(top: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Stop-listni tozalash',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "${stopped.length} ta $noun hozir sotuvda yo'q. "
+                                'Hammasini bir bosishda sotuvga qaytaring.',
+                                style: const TextStyle(
+                                  color: AppColors.grey,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              FilledButton.icon(
+                                onPressed: _reviving
+                                    ? null
+                                    : () => _clearStopList(stopped),
+                                icon: const Icon(Icons.bolt_rounded, size: 18),
+                                label: const Text('Barchasini faollashtirish'),
+                              ),
+                            ],
                           ),
                         ),
                     ],

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/errors/error_mapper.dart';
 import '../core/utils/live_query.dart';
 import '../models/food_order.dart';
 import '../models/product.dart';
@@ -50,14 +51,21 @@ class DeliveryRepository {
   }
 
   Future<List<ProductCategory>> fetchCategories() async {
-    final data = await _client.from('categories').select('id, name').order('name', ascending: true);
+    final data = await _client
+        .from('categories')
+        .select('id, name')
+        .order('name', ascending: true);
     return (data as List)
         .map((e) => ProductCategory.fromMap(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<void> updateRestaurant(String id, Map<String, dynamic> values) async {
-    final rows = await _client.from('restaurants').update(values).eq('id', id).select('id');
+    final rows = await _client
+        .from('restaurants')
+        .update(values)
+        .eq('id', id)
+        .select('id');
     if ((rows as List).isEmpty) {
       throw Exception("Saqlab bo'lmadi: ruxsat yo'q");
     }
@@ -170,7 +178,8 @@ class DeliveryRepository {
     }).toList();
   }
 
-  Stream<List<FoodOrder>> watchRestaurantOrders(String restaurantId) => liveQuery(
+  Stream<List<FoodOrder>> watchRestaurantOrders(String restaurantId) =>
+      liveQuery(
         load: () => fetchRestaurantOrders(restaurantId),
         changes: () => _client
             .from('orders')
@@ -180,10 +189,10 @@ class DeliveryRepository {
       );
 
   Stream<List<FoodOrder>> watchAvailableOrders() => liveQuery(
-        load: fetchAvailableOrders,
-        changes: () => _client.from('orders').stream(primaryKey: ['id']),
-        poll: const Duration(seconds: 15),
-      );
+    load: fetchAvailableOrders,
+    changes: () => _client.from('orders').stream(primaryKey: ['id']),
+    poll: const Duration(seconds: 15),
+  );
 
   Stream<List<FoodOrder>> watchCourierOrders() {
     final uid = _uid;
@@ -194,12 +203,31 @@ class DeliveryRepository {
           .from('orders')
           .stream(primaryKey: ['id'])
           .eq('courier_id', uid),
-        poll: const Duration(seconds: 30),
-      );
+      poll: const Duration(seconds: 30),
+    );
   }
 
   Future<void> claimOrder(String orderId) async {
     await _client.rpc('claim_order', params: {'p_order_id': orderId});
+  }
+
+  /// Mijoz aytgan PIN kod bilan topshirish.
+  /// null: yetkazildi; son: kod noto'g'ri, shuncha urinish qoldi.
+  Future<int?> confirmDelivery(String orderId, String code) async {
+    try {
+      final result = await _client.rpc(
+        'confirm_delivery',
+        params: {'p_order_id': orderId, 'p_code': code},
+      );
+      final map = Map<String, dynamic>.from(result as Map);
+      if (map['ok'] == true) return null;
+      return (map['left'] as num?)?.toInt() ?? 0;
+    } catch (e) {
+      // PIN migratsiyasi yo'q bazada avvalgidek yopiladi.
+      if (!isMissingSchema(e)) rethrow;
+      await setStatus(orderId, OrderStatus.delivered);
+      return null;
+    }
   }
 
   Future<void> setStatus(String orderId, OrderStatus status) async {

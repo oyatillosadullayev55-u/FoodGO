@@ -10,6 +10,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/content_frame.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/ui.dart';
 import '../../../models/food_order.dart';
 import '../../auth/providers/auth_providers.dart';
 import 'orders_providers.dart';
@@ -40,15 +41,11 @@ class StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         status.label,
-        style: TextStyle(
-          color: fg,
-          fontWeight: FontWeight.w800,
-          fontSize: 12,
-        ),
+        style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12),
       ),
     );
   }
@@ -73,7 +70,8 @@ class OrdersPage extends ConsumerWidget {
               const EmptyView(
                 icon: Icons.receipt_long_rounded,
                 title: "Buyurtmalaringiz shu yerda ko'rinadi",
-                message: 'Buyurtma berish va kuzatish uchun hisobingizga kiring.',
+                message:
+                    'Buyurtma berish va kuzatish uchun hisobingizga kiring.',
               ),
               FilledButton(
                 onPressed: () => context.push(AppRoutes.login),
@@ -90,7 +88,10 @@ class OrdersPage extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('Buyurtmalar'),
           bottom: const TabBar(
-            tabs: [Tab(text: 'Mahsulotlar'), Tab(text: 'Xizmatlar')],
+            tabs: [
+              Tab(text: 'Mahsulotlar'),
+              Tab(text: 'Xizmatlar'),
+            ],
           ),
         ),
         body: const ContentFrame(
@@ -104,157 +105,244 @@ class OrdersPage extends ConsumerWidget {
   }
 }
 
-class _ProductOrdersTab extends ConsumerWidget {
+enum _OrderFilter {
+  all('Barchasi'),
+  active('Faol'),
+  delivered('Yetkazilgan'),
+  failed('Bekor qilingan');
+
+  const _OrderFilter(this.label);
+  final String label;
+
+  bool test(FoodOrder o) => switch (this) {
+    all => true,
+    active => o.status.isActive,
+    delivered => o.status == OrderStatus.delivered,
+    failed => o.status.isFailed,
+  };
+}
+
+class _ProductOrdersTab extends ConsumerStatefulWidget {
   const _ProductOrdersTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ProductOrdersTab> createState() => _ProductOrdersTabState();
+}
+
+class _ProductOrdersTabState extends ConsumerState<_ProductOrdersTab> {
+  var _filter = _OrderFilter.all;
+  var _query = '';
+
+  bool _matches(FoodOrder o) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return o.id.toLowerCase().contains(q) ||
+        (o.restaurantName ?? '').toLowerCase().contains(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
-    final fmt = DateFormat('dd MMMM, HH:mm');
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return orders.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorView(
-          message: friendlyError(e),
-          onRetry: () => ref.invalidate(ordersProvider),
-        ),
-        data: (list) {
-          if (list.isEmpty) {
-            return const EmptyView(
-              icon: Icons.receipt_long_rounded,
-              title: "Buyurtmalar tarixi bo'sh",
-              message: "Restoranlardan taom tanlang, birinchi buyurtmangiz shu yerda aks etadi.",
-            );
-          }
-          return RefreshIndicator(
-            color: AppColors.onPrimary,
-            backgroundColor: AppColors.primary,
-            onRefresh: () async {
-              ref.invalidate(ordersProvider);
-              try {
-                await ref.read(ordersProvider.future);
-              } catch (_) {}
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: list.length,
-              itemBuilder: (context, i) {
-                final o = list[i];
-                final isDelivered = o.status == OrderStatus.delivered;
-                final isFailed = o.status.isFailed;
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkSurface : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark ? Colors.white10 : AppColors.borderLight,
-                      width: 0.8,
-                    ),
-                    boxShadow: [
-                      if (!isDark)
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => ErrorView(
+        message: friendlyError(e),
+        onRetry: () => ref.invalidate(ordersProvider),
+      ),
+      data: (list) {
+        if (list.isEmpty) {
+          return const EmptyView(
+            icon: Icons.receipt_long_rounded,
+            title: "Buyurtmalar tarixi bo'sh",
+            message: "Restoranlardan taom tanlang, birinchi buyurtmangiz shu yerda aks etadi.",
+          );
+        }
+        final shown = list
+            .where((o) => _filter.test(o) && _matches(o))
+            .toList();
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(ordersProvider);
+            try {
+              await ref.read(ordersProvider.future);
+            } catch (_) {}
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: const InputDecoration(
+                  hintText: "Buyurtma raqami yoki do'kon nomi",
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final f in _OrderFilter.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(
+                            '${f.label} (${list.where(f.test).length})',
+                          ),
+                          selected: _filter == f,
+                          onSelected: (_) => setState(() => _filter = f),
+                          labelStyle: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: _filter == f ? Colors.white : null,
+                          ),
                         ),
-                    ],
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (shown.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Text(
+                    'Bu bo\'limda buyurtma yo\'q',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.grey),
                   ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => context.push(AppRoutes.orderPath(o.id)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: isDelivered
-                                      ? AppColors.greyLight
-                                      : (isFailed ? AppColors.error.withValues(alpha: 0.1) : AppColors.primarySoft),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  Icons.storefront_rounded,
-                                  color: isDelivered ? AppColors.dark : (isFailed ? AppColors.error : AppColors.primary),
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      o.restaurantName ?? 'Restoran',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      fmt.format(o.createdAt),
-                                      style: const TextStyle(color: AppColors.grey, fontSize: 12.5),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              StatusChip(status: o.status),
-                            ],
-                          ),
-                          const Divider(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Jami summa',
-                                    style: TextStyle(color: AppColors.grey, fontSize: 12),
-                                  ),
-                                  Text(
-                                    formatSom(o.total),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 16,
-                                      color: isDark ? Colors.white : AppColors.dark,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    'Batafsil',
-                                    style: TextStyle(
-                                      color: isDark ? Colors.white70 : AppColors.dark,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.grey),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+                ),
+              for (final o in shown) _OrderCard(order: o),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.order});
+
+  final FoodOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final fmt = DateFormat('dd.MM, HH:mm');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isFailed = o.status.isFailed;
+    final isDelivered = o.status == OrderStatus.delivered;
+    void open() => context.push(AppRoutes.orderPath(o.id));
+    final storeId = o.restaurantId;
+
+    return SoftCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      onTap: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              StatusChip(status: o.status),
+              const Spacer(),
+              Text(
+                '${fmt.format(o.createdAt)} · #${o.id.substring(0, 8).toUpperCase()}',
+                style: const TextStyle(color: AppColors.grey, fontSize: 11.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: isFailed
+                      ? AppColors.error.withValues(alpha: 0.1)
+                      : (isDark
+                            ? AppColors.darkSurfaceElevated
+                            : AppColors.primarySoft),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.storefront_rounded,
+                  color: isFailed ? AppColors.error : AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      o.restaurantName ?? "Do'kon",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
                       ),
                     ),
+                    Text(
+                      o.addressText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.grey,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                formatSom(o.total),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  decoration: isFailed ? TextDecoration.lineThrough : null,
+                  color: isFailed ? AppColors.grey : null,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (o.status.isActive)
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: open,
+                    icon: const Icon(Icons.near_me_rounded, size: 18),
+                    label: const Text('Kuzatish'),
                   ),
-                );
-              },
-            ),
-          );
-        },
+                )
+              else ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: open,
+                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                    label: const Text('Chek'),
+                  ),
+                ),
+                if (storeId != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () =>
+                          context.push(AppRoutes.restaurantPath(storeId)),
+                      icon: const Icon(Icons.replay_rounded, size: 18),
+                      label: Text(isDelivered ? 'Qayta buyurtma' : "Do'konga"),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

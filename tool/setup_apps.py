@@ -111,6 +111,15 @@ def gradle(key, app):
         }
     }
 
+    // Native kutubxonalar (Flutter dvigateli va dastur kodi) APK ichida
+    // siqilgan holda turadi: yuklab olinadigan fayl ~2 baravar kichik.
+    // O'rnatilganda Android ularni bir marta ochib qo'yadi.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {''', 1)
         s = s.replace(
             'signingConfig = signingConfigs.getByName("debug")',

@@ -23,6 +23,7 @@ import '../partner/notifications_button.dart';
 import '../partner/partner_scaffold.dart';
 import 'courier_location.dart';
 import 'courier_map.dart';
+import 'pin_handover_dialog.dart';
 
 /// Pastki menyudagi "Xarita" bo'limi tartibi.
 const _mapTab = 1;
@@ -80,10 +81,22 @@ class _CourierHomePageState extends ConsumerState<CourierHomePage> {
     );
   }
 
-  Future<void> _setStatus(FoodOrder o, OrderStatus s) => _run(o.id, () async {
-    await ref.read(deliveryRepositoryProvider).setStatus(o.id, s);
-    if (s == OrderStatus.delivered) ref.invalidate(courierIncomeProvider);
-  });
+  Future<void> _setStatus(FoodOrder o, OrderStatus s) async {
+    if (s == OrderStatus.delivered) {
+      final repo = ref.read(deliveryRepositoryProvider);
+      final done = await showPinHandoverDialog(
+        context,
+        order: o,
+        onSubmit: (code) => repo.confirmDelivery(o.id, code),
+      );
+      if (done == true) ref.invalidate(courierIncomeProvider);
+      return;
+    }
+    await _run(
+      o.id,
+      () => ref.read(deliveryRepositoryProvider).setStatus(o.id, s),
+    );
+  }
 
   /// Faol buyurtma paytida joylashuv mijozga ko'rinishi uchun yuboriladi.
   Future<void> _shareLocation(LatLng position) async {
@@ -126,15 +139,18 @@ class _CourierHomePageState extends ConsumerState<CourierHomePage> {
       }
     });
 
-    ref.listen<AsyncValue<List<FoodOrder>>>(availableOrdersProvider, (prev, next) {
+    ref.listen<AsyncValue<List<FoodOrder>>>(availableOrdersProvider, (
+      prev,
+      next,
+    ) {
       final list = next.asData?.value;
       if (list == null) return;
       final ids = list.map((o) => o.id).toSet();
       if (!_firstLoad && !_hasActive && ids.difference(_seenIds).isNotEmpty) {
         HapticFeedback.heavyImpact();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Yangi buyurtma tushdi!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Yangi buyurtma tushdi!')));
       }
       _seenIds = ids;
       _firstLoad = false;
@@ -143,8 +159,8 @@ class _CourierHomePageState extends ConsumerState<CourierHomePage> {
     final LatLng? target = current == null
         ? null
         : (current.status == OrderStatus.courierAssigned
-            ? current.restaurantLocation
-            : current.destination);
+              ? current.restaurantLocation
+              : current.destination);
 
     final List<Widget> work;
     if (current != null) {
@@ -174,10 +190,10 @@ class _CourierHomePageState extends ConsumerState<CourierHomePage> {
             ),
           ],
           data: (orders) {
-            final shown = _sortByDistance(
-              [for (final o in orders) if (!_skipped.contains(o.id)) o],
-              myPos,
-            );
+            final shown = _sortByDistance([
+              for (final o in orders)
+                if (!_skipped.contains(o.id)) o,
+            ], myPos);
             if (shown.isEmpty) return const [_WaitingCard()];
             return [
               for (final o in shown)
@@ -254,12 +270,7 @@ class _CourierHomePageState extends ConsumerState<CourierHomePage> {
               : 0,
           view: tasks,
         ),
-        (
-          icon: Icons.map_rounded,
-          label: 'Xarita',
-          badge: 0,
-          view: map,
-        ),
+        (icon: Icons.map_rounded, label: 'Xarita', badge: 0, view: map),
         (
           icon: Icons.bar_chart_rounded,
           label: 'Daromad',
@@ -312,10 +323,44 @@ class _TodayCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(courierIncomeProvider).asData?.value ?? const [];
-    final summary = EarningsSummary.from(
-      [for (final o in orders) (at: o.createdAt, amount: o.deliveryFee)],
-      now: DateTime.now(),
+    final summary = EarningsSummary.from([
+      for (final o in orders) (at: o.createdAt, amount: o.deliveryFee),
+    ], now: DateTime.now());
+    final average = summary.todayCount == 0
+        ? 0
+        : summary.today ~/ summary.todayCount;
+
+    Widget stat(String label, String value) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
+
     return InkCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(
@@ -331,7 +376,7 @@ class _TodayCard extends ConsumerWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 28,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
@@ -340,42 +385,141 @@ class _TodayCard extends ConsumerWidget {
             '${summary.todayCount} ta yetkazma',
             style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              stat("O'rtacha", formatSom(average)),
+              const SizedBox(width: 8),
+              stat('Shu oy', formatSom(summary.month)),
+              const SizedBox(width: 8),
+              stat('Oyda', '${summary.monthCount} ta'),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-class _WaitingCard extends StatelessWidget {
+/// Bo'sh vaqtda: radar yangi buyurtmani qidirayotganini ko'rsatadi.
+class _WaitingCard extends StatefulWidget {
   const _WaitingCard();
 
   @override
+  State<_WaitingCard> createState() => _WaitingCardState();
+}
+
+class _WaitingCardState extends State<_WaitingCard>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // Tizim animatsiyalarni o'chirgan bo'lsa, radar qimirlamaydi.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+      _pulse.repeat();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const SoftCard(
-      radius: 14,
-      padding: EdgeInsets.all(20),
-      child: Column(
+    return SoftCard(
+      padding: const EdgeInsets.all(16),
+      child: Row(
         children: [
-          Icon(
-            Icons.hourglass_top_rounded,
-            size: 30,
-            color: AppColors.primaryLight,
+          SizedBox(
+            width: 56,
+            height: 56,
+            child: AnimatedBuilder(
+              animation: _pulse,
+              builder: (_, _) => CustomPaint(
+                painter: _RadarPainter(_pulse.value),
+                child: const Center(
+                  child: Icon(
+                    Icons.radar_rounded,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
           ),
-          SizedBox(height: 8),
-          Text(
-            'Buyurtma kutilmoqda',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-          ),
-          SizedBox(height: 4),
-          Text(
-            "Restoran buyurtmani tayyor qilishi bilan shu yerda paydo bo'ladi.",
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.grey, fontSize: 12.5),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Radar qidirmoqda',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 6),
+                    Icon(Icons.circle, size: 8, color: AppColors.success),
+                  ],
+                ),
+                SizedBox(height: 2),
+                Text(
+                  "Do'kon buyurtmani tayyorlashi bilan shu yerda paydo "
+                  "bo'ladi va telefon titraydi.",
+                  style: TextStyle(color: AppColors.grey, fontSize: 12.5),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _RadarPainter extends CustomPainter {
+  _RadarPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final maxR = size.shortestSide / 2;
+    canvas.drawCircle(
+      center,
+      maxR * 0.62,
+      Paint()..color = AppColors.primarySoft,
+    );
+    for (final shift in const [0.0, 0.5]) {
+      final p = (t + shift) % 1;
+      canvas.drawCircle(
+        center,
+        maxR * (0.4 + 0.6 * p),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = AppColors.primary.withValues(alpha: 0.45 * (1 - p)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RadarPainter old) => old.t != t;
 }
 
 class _InfoLine extends StatelessWidget {
@@ -734,12 +878,19 @@ class _LocationBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
-            const Icon(Icons.location_off_rounded, color: AppColors.error, size: 20),
+            const Icon(
+              Icons.location_off_rounded,
+              color: AppColors.error,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 p?.message ?? "Joylashuvni aniqlab bo'lmadi",
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (p?.serviceOff == true)

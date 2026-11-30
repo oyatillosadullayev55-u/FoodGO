@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/utils/offline_cache.dart';
 import '../models/food_category.dart';
 import '../models/restaurant.dart';
 
@@ -9,7 +10,13 @@ class CatalogRepository {
   final SupabaseClient _client;
 
   Future<List<FoodCategory>> fetchCategories() async {
-    final data = await _client.from('categories').select().order('sort_order', ascending: true);
+    final data = await OfflineCache.rows(
+      'categories.all',
+      () => _client
+          .from('categories')
+          .select()
+          .order('sort_order', ascending: true),
+    );
     return data.map(FoodCategory.fromMap).toList();
   }
 
@@ -51,7 +58,14 @@ class CatalogRepository {
       request = request.ilike('name', '%$text%');
     }
 
-    final data = await request.order('rating', ascending: false);
+    final ordered = request.order('rating', ascending: false);
+    // Qidiruv natijalari saqlanmaydi, faqat ro'yxatlar.
+    final data = text.isNotEmpty
+        ? await ordered
+        : await OfflineCache.rows(
+            'stores.${kind ?? 'all'}.${categoryId ?? 'all'}',
+            () => ordered,
+          );
     return data.map(Restaurant.fromMap).toList();
   }
 }

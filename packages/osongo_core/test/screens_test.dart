@@ -74,6 +74,7 @@ List<Override> _common([UserProfile user = customer]) => [
   orderProvider.overrideWith(
     (ref, id) => order('a1b2c3d4', OrderStatus.onTheWay),
   ),
+  deliveryCodeProvider.overrideWith((ref, id) => '4729'),
   orderStatusProvider.overrideWith(
     (ref, id) => Stream.value(OrderStatus.onTheWay),
   ),
@@ -131,6 +132,19 @@ void main() {
       });
     }
   }
+
+  testWidgets("mijoz: bosh sahifa to'liq uzunlikda", (tester) async {
+    await pumpScreen(
+      tester,
+      size: const Size(390, 2600),
+      overrides: _common(),
+      routes: customerRoutes(),
+      route: AppRoutes.customerHome,
+    );
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'customer_home_full');
+    await closeScreen(tester);
+  });
 
   testWidgets("bosh sahifada 6 ta bo'lim va markaziy savat bor", (
     tester,

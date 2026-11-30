@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/errors/error_mapper.dart';
 import '../core/utils/live_query.dart';
 import '../models/cart_item.dart';
 import '../models/food_order.dart';
@@ -66,6 +67,22 @@ class OrdersRepository {
         .select()
         .eq('order_id', orderId);
     return data.map(OrderLine.fromMap).toList();
+  }
+
+  /// Topshirish PIN kodi: faqat mijozga ko'rinadi.
+  /// PIN migratsiyasi qo'llanmagan bazada null.
+  Future<String?> fetchDeliveryCode(String orderId) async {
+    try {
+      final row = await _client
+          .from('order_delivery_codes')
+          .select('code')
+          .eq('order_id', orderId)
+          .maybeSingle();
+      return row?['code'] as String?;
+    } catch (e) {
+      if (isMissingSchema(e)) return null;
+      rethrow;
+    }
   }
 
   /// Holat o'zgarsa, darrov yangilanib turadi (Realtime).

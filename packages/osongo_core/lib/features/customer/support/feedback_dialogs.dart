@@ -17,9 +17,8 @@ Future<void> showReviewDialog(
         _ReviewDialog(orderId: orderId, serviceRequestId: serviceRequestId),
   );
   if (sent == true && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Bahoingiz uchun rahmat!')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Bahoingiz uchun rahmat!')));
   }
 }
 
@@ -56,6 +55,25 @@ class _ReviewDialog extends ConsumerStatefulWidget {
 class _ReviewDialogState extends ConsumerState<_ReviewDialog> {
   final _comment = TextEditingController();
   int _rating = 5;
+  final _tags = <String>{};
+
+  static const _quickTags = [
+    'Tez yetkazildi',
+    'Issiq holatda',
+    'Mazali',
+    'Sifatli qadoqlangan',
+    'Xushmuomala kuryer',
+    'Narxi arzon',
+  ];
+
+  static const _levels = [
+    '',
+    'Yomon',
+    'Qoniqarsiz',
+    "O'rtacha",
+    'Yaxshi',
+    "A'lo daraja",
+  ];
   bool _saving = false;
   String? _error;
 
@@ -75,7 +93,10 @@ class _ReviewDialogState extends ConsumerState<_ReviewDialog> {
           .read(marketplaceRepositoryProvider)
           .submitReview(
             rating: _rating,
-            comment: _comment.text.trim(),
+            comment: [
+              if (_tags.isNotEmpty) _tags.join(', '),
+              if (_comment.text.trim().isNotEmpty) _comment.text.trim(),
+            ].join('. '),
             orderId: widget.orderId,
             serviceRequestId: widget.serviceRequestId,
           );
@@ -116,13 +137,39 @@ class _ReviewDialogState extends ConsumerState<_ReviewDialog> {
                   ),
               ],
             ),
+            Text(
+              '${_levels[_rating]} ($_rating.0)',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final t in _quickTags)
+                  FilterChip(
+                    label: Text(t),
+                    selected: _tags.contains(t),
+                    onSelected: (on) =>
+                        setState(() => on ? _tags.add(t) : _tags.remove(t)),
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: _tags.contains(t) ? Colors.white : null,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _comment,
               maxLines: 3,
               minLines: 2,
-              decoration: const InputDecoration(
-                hintText: 'Izoh (ixtiyoriy)',
-              ),
+              decoration: const InputDecoration(hintText: 'Izoh (ixtiyoriy)'),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),

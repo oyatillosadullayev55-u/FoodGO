@@ -1,6 +1,6 @@
 # OsonGo — barchasi bir ilovada
 
-> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](docs/YUKLAB_OLISH.md)
+> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](docs/YUKLAB_OLISH.md) · [dizayn (Stitch)](docs/DIZAYN.md)
 
 Ovqat, ustalar, magazinlar va yetkazib berish ekotizimi.
 **Flutter + Riverpod + GoRouter + Supabase.** Oltita alohida ilova; hammasi
@@ -145,6 +145,7 @@ Backend to'liq Supabase'da: alohida server yo'q. Hammasi `supabase/` ichida.
 | `migrations/…02_roles_and_orders.sql` | Rollar, ruxsat qoidalari (RLS), buyurtma holati va kuryer funksiyalari |
 | `migrations/…03_super_app.sql` | Magazin, usta, xizmat so'rovlari, baho, shikoyat, komissiya, tarif, aksiya, moliya, admin statistikasi |
 | `migrations/…04_notifications_push_storage.sql` | Ilovalar orasidagi xabarlar, push trigger, rasm ombori ruxsatlari |
+| `migrations/…05_delivery_pin.sql` | Buyurtmani mijozning 4 xonali PIN kodi bilan topshirish (`confirm_delivery`) |
 | `seed.sql` | Demo ma'lumot (ixtiyoriy) |
 | `functions/admin-create-user` | Admin xodim hisobini yaratadi yoki o'chiradi |
 | `functions/send-push` | Xabarni telefonlarga yuboradi (Firebase) |
@@ -251,6 +252,18 @@ tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
 
 - Har bir ilova faqat o'z yo'llarini (`routes_<ilova>.dart`) ulaydi, shuning
   uchun boshqa ilovalarning ekranlari uning APK'siga kirmaydi.
+- **Ma'lumotlar telefonda.** Savat, sevimlilar, hudud va tanishtiruv
+  `SharedPreferences` da turadi. Katalog (do'konlar, mahsulotlar,
+  kategoriyalar, ustalar, xizmatlar) ham saqlanadi:
+  [`offline_cache.dart`](packages/osongo_core/lib/core/utils/offline_cache.dart).
+  - Internet bo'lsa har doim yangisi olinadi.
+  - Internet bo'lmasa oxirgi saqlangan ro'yxat ko'rsatiladi.
+  - Sahifadan chiqilgach natija 5 daqiqa xotirada turadi va orqaga
+    qaytganda qayta yuklanmaydi.
+  - Buyurtma, telefon va manzil keshga yozilmaydi.
+- **APK hajmi.** Flutter dvigateli va dastur kodi APK ichida siqilgan
+  (`packaging.jniLibs.useLegacyPackaging = true`). Yuklab olinadigan fayl
+  taxminan 2 baravar kichik, telefonga o'rnatilgani avvalgicha.
 - Ilova nomi, ID'si va rangi [`tool/apps.json`](tool/apps.json) da.
   O'zgartirgach: `python tool/setup_apps.py` va `python tool/generate_icons.py`.
 
@@ -289,5 +302,5 @@ tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
 - Profil sahifasidagi "OsonGo Club" ballari va ba'zi menyu bandlari namuna.
 - iOS imzo va bundle ID sozlanmagan (Xcode'da qilinadi).
 
-Qo'shimcha: [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [kirish va email sozlamalari](docs/AUTH.md) ·
+Qo'shimcha: [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [dizayn va ekranlar holati](docs/DIZAYN.md) · [kirish va email sozlamalari](docs/AUTH.md) ·
 [ilovalar ro'yxati](tool/apps.json)

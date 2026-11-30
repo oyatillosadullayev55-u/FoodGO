@@ -18,7 +18,7 @@ enum OrderStatus {
   final String label;
 
   static OrderStatus fromString(String? v) => OrderStatus.values.firstWhere(
-        (s) => s.value == v,
+    (s) => s.value == v,
     orElse: () => OrderStatus.pending,
   );
 
@@ -61,6 +61,7 @@ class FoodOrder {
     required this.deliveryFee,
     required this.total,
     required this.createdAt,
+    this.restaurantId,
     this.restaurantName,
     this.restaurantAddress,
     this.restaurantLat,
@@ -80,6 +81,7 @@ class FoodOrder {
   final int deliveryFee;
   final int total;
   final DateTime createdAt;
+  final String? restaurantId;
   final String? restaurantName;
   final String? restaurantAddress;
   final double? restaurantLat;
@@ -94,8 +96,8 @@ class FoodOrder {
 
   LatLng? get restaurantLocation =>
       (restaurantLat != null && restaurantLng != null)
-          ? LatLng(restaurantLat!, restaurantLng!)
-          : null;
+      ? LatLng(restaurantLat!, restaurantLng!)
+      : null;
 
   LatLng? get destination =>
       (lat != null && lng != null) ? LatLng(lat!, lng!) : null;
@@ -113,6 +115,7 @@ class FoodOrder {
       deliveryFee: (map['delivery_fee'] as num).toInt(),
       total: (map['total'] as num).toInt(),
       createdAt: DateTime.parse(map['created_at'] as String).toLocal(),
+      restaurantId: map['restaurant_id'] as String?,
       restaurantName: r?['name'] as String?,
       restaurantAddress: r?['address'] as String?,
       restaurantLat: (r?['lat'] as num?)?.toDouble(),

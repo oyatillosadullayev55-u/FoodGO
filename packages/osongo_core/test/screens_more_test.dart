@@ -8,6 +8,9 @@ import 'package:osongo_core/features/admin/admin_home_page.dart';
 import 'package:osongo_core/features/admin/admin_people_page.dart';
 import 'package:osongo_core/features/admin/admin_providers.dart';
 import 'package:osongo_core/features/auth/data/user_profile.dart';
+import 'package:osongo_core/features/courier/pin_handover_dialog.dart';
+import 'package:osongo_core/features/customer/orders/orders_page.dart';
+import 'package:osongo_core/features/customer/support/feedback_dialogs.dart';
 import 'package:osongo_core/features/auth/providers/auth_providers.dart';
 import 'package:osongo_core/features/customer/cart/cart_provider.dart';
 import 'package:osongo_core/features/customer/home/home_providers.dart';
@@ -44,7 +47,10 @@ class _FilledCart extends CartNotifier {
   );
 }
 
-List<Override> _overrides([UserProfile user = customer]) => [
+List<Override> _overrides([
+  UserProfile user = customer,
+  List<FoodOrder> orders = const [],
+]) => [
   supabaseProvider.overrideWithValue(_offline),
   profileProvider.overrideWith((ref) => user),
   notificationsProvider.overrideWith((ref) => notifications),
@@ -61,7 +67,7 @@ List<Override> _overrides([UserProfile user = customer]) => [
   myServiceRequestsProvider.overrideWith(
     (ref) => Stream.value(serviceRequests),
   ),
-  ordersProvider.overrideWith((ref) => Stream.value(<FoodOrder>[])),
+  ordersProvider.overrideWith((ref) => Stream.value(orders)),
   myRestaurantsProvider.overrideWith((ref) => [shop]),
   restaurantOrdersProvider.overrideWith(
     (ref, id) => Stream.value([order('a1b2c3d4', OrderStatus.pending)]),
@@ -70,6 +76,7 @@ List<Override> _overrides([UserProfile user = customer]) => [
     (ref, id) => [shopProducts.first.product],
   ),
   orderLinesProvider.overrideWith((ref, id) => orderLines),
+  deliveryCodeProvider.overrideWith((ref, id) => '4729'),
   myMasterProvider.overrideWith((ref) => masters.first),
   masterRequestsProvider.overrideWith(
     (ref, id) => Stream.value([
@@ -144,7 +151,10 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.tap(find.text('Profil'));
     await settle(tester);
-    expect(find.text('Buyurtma berish uchun hisobingizga kiring'), findsOneWidget);
+    expect(
+      find.text('Buyurtma berish uchun hisobingizga kiring'),
+      findsOneWidget,
+    );
     expect(find.textContaining('+998 90 123 45 67'), findsNothing);
     expect(find.textContaining('ball'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -182,7 +192,9 @@ void main() {
     }
   }
 
-  testWidgets("checkout: manzil va telefon maydonlari ko'rinadi", (tester) async {
+  testWidgets("checkout: manzil va telefon maydonlari ko'rinadi", (
+    tester,
+  ) async {
     await pumpScreen(
       tester,
       overrides: _overrides(),
@@ -204,10 +216,8 @@ void main() {
       overrides: [
         ..._overrides(),
         searchExtrasProvider.overrideWith(
-          (ref, q) => (
-            products: [shopProducts.first],
-            masters: [masters.first],
-          ),
+          (ref, q) =>
+              (products: [shopProducts.first], masters: [masters.first]),
         ),
       ],
       routes: customerRoutes(),
@@ -233,9 +243,7 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('magazin: mahsulot oynasi va buyurtma tafsiloti', (
-    tester,
-  ) async {
+  testWidgets('magazin: mahsulot oynasi va buyurtma tafsiloti', (tester) async {
     await pumpScreen(
       tester,
       overrides: _overrides(),
@@ -360,6 +368,138 @@ void main() {
     await tester.tap(find.text('Hal qilindi').last);
     await _expectClean(tester);
     expect(find.text('Qaror matnini yozing'), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  testWidgets("buyurtmalar tarixi: qidiruv va holat bo'yicha saralash", (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      overrides: _overrides(customer, [
+        order('a1b2c3d4', OrderStatus.onTheWay),
+        order('b2c3d4e5', OrderStatus.delivered, ago: const Duration(days: 1)),
+        order('c3d4e5f6', OrderStatus.cancelled, ago: const Duration(days: 2)),
+      ]),
+      home: const OrdersPage(),
+    );
+    expect(find.text('Barchasi (3)'), findsOneWidget);
+    expect(find.text('Faol (1)'), findsOneWidget);
+    expect(find.text('Kuzatish'), findsOneWidget);
+    await capture(tester, 'customer_orders_history');
+    await tester.tap(find.text('Yetkazilgan (1)'));
+    await settle(tester);
+    expect(find.text('Kuzatish'), findsNothing);
+    expect(
+      find.text('Qayta buyurtma'),
+      findsNothing,
+      reason: "demo buyurtmada do'kon id yo'q",
+    );
+    expect(find.text('Chek'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'yoq');
+    await settle(tester);
+    expect(find.text("Bu bo'limda buyurtma yo'q"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
+
+  testWidgets('kuzatuvda mijozga PIN kod ko\'rinadi', (tester) async {
+    await pumpScreen(
+      tester,
+      overrides: [
+        ..._overrides(),
+        orderProvider.overrideWith(
+          (ref, id) => order('a1b2c3d4', OrderStatus.onTheWay),
+        ),
+        orderStatusProvider.overrideWith(
+          (ref, id) => Stream.value(OrderStatus.onTheWay),
+        ),
+        orderCourierProvider.overrideWith((ref, id) => Stream.value(null)),
+      ],
+      routes: customerRoutes(),
+      route: AppRoutes.orderPath('a1b2c3d4-0000-4000-8000-000000000000'),
+    );
+    await tester.scrollUntilVisible(find.text('Topshirish kodi'), 200);
+    for (final d in ['4', '7', '2', '9']) {
+      expect(find.text(d), findsWidgets);
+    }
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
+
+  testWidgets('kuryer: PIN klaviaturasi, xato va to\'g\'ri kod', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    bool? result;
+    await pumpScreen(
+      tester,
+      overrides: _overrides(),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () async {
+                result = await showPinHandoverDialog(
+                  context,
+                  order: order('a1b2c3d4', OrderStatus.onTheWay),
+                  onSubmit: (code) async {
+                    sent.add(code);
+                    return code == '4729' ? null : 3;
+                  },
+                );
+              },
+              child: const Text('Topshirish'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Topshirish'));
+    await settle(tester);
+    for (final d in ['1', '1', '1', '1']) {
+      await tester.tap(find.text(d).last);
+      await tester.pump();
+    }
+    await settle(tester);
+    expect(find.textContaining("PIN kod noto'g'ri. Yana 3"), findsOneWidget);
+    await capture(tester, 'courier_pin');
+    for (final d in ['4', '7', '2', '9']) {
+      await tester.tap(find.text(d).last);
+      await tester.pump();
+    }
+    await settle(tester);
+    expect(sent, ['1111', '4729']);
+    expect(result, isTrue);
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
+
+  testWidgets('baholash: tezkor teglar izohga qo\'shiladi', (tester) async {
+    await pumpScreen(
+      tester,
+      overrides: _overrides(),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () => showReviewDialog(context, orderId: 'o1'),
+              child: const Text('Ochish'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ochish'));
+    await settle(tester);
+    expect(find.text("A'lo daraja (5.0)"), findsOneWidget);
+    await tester.tap(find.text('Tez yetkazildi'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('3 yulduz'));
+    await settle(tester);
+    expect(find.text("O'rtacha (3.0)"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'customer_review');
     await closeScreen(tester);
   });
 }

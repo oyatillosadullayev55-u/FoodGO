@@ -21,10 +21,9 @@ const desktop = Size(1280, 820);
 
 final _boundary = GlobalKey();
 
-/// Test muhitidagi kvadrat shrift o'rniga Flutter bilan keladigan Roboto.
+/// Test muhitidagi kvadrat shrift o'rniga ilova shrifti va Material belgilari.
 Future<void> loadFonts() async {
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root == null) return;
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '';
   final dir = '$root/bin/cache/artifacts/material_fonts';
   Future<void> load(String family, List<String> files) async {
     final loader = FontLoader(family);
@@ -33,9 +32,7 @@ Future<void> loadFonts() async {
       final file = File(path);
       if (!file.existsSync()) continue;
       any = true;
-      loader.addFont(
-        file.readAsBytes().then((b) => ByteData.view(b.buffer)),
-      );
+      loader.addFont(file.readAsBytes().then((b) => ByteData.view(b.buffer)));
     }
     if (any) await loader.load();
   }
@@ -45,6 +42,10 @@ Future<void> loadFonts() async {
       '$dir/Roboto-$w.ttf',
   ];
   await load('Roboto', roboto);
+  await load(AppTheme.fontFamily, [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'])
+      'assets/fonts/PlusJakartaSans-$w.ttf',
+  ]);
   await load('MaterialIcons', ['$dir/MaterialIcons-Regular.otf']);
 }
 
@@ -74,25 +75,7 @@ Future<void> pumpScreen(
   // Testda soyalar qora ramka bo'lib chiziladi; skrinshot uchun yoqamiz.
   debugDisableShadows = false;
   final base = AppTheme.light;
-  // Shrift oilasi berilmagan uslublar testda kvadrat shriftga tushib qoladi.
-  ButtonStyle roboto(ButtonStyle style) => style.copyWith(
-    textStyle: WidgetStatePropertyAll(
-      style.textStyle!.resolve({})!.copyWith(fontFamily: 'Roboto'),
-    ),
-  );
-  final theme = base.copyWith(
-    appBarTheme: base.appBarTheme.copyWith(
-      titleTextStyle: base.appBarTheme.titleTextStyle?.copyWith(
-        fontFamily: 'Roboto',
-      ),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: roboto(base.elevatedButtonTheme.style!),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: roboto(base.filledButtonTheme.style!),
-    ),
-  );
+  final theme = base;
   final router = routes == null
       ? null
       : GoRouter(initialLocation: route, routes: routes);

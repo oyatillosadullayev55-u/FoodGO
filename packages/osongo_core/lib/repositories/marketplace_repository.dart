@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/utils/offline_cache.dart';
+
 import '../core/utils/live_query.dart';
 import '../models/food_category.dart';
 import '../models/marketplace.dart';
@@ -29,31 +31,49 @@ class MarketplaceRepository {
   // ----- Katalog -----
 
   Future<List<ServiceModule>> fetchServices() async {
-    final data = await _client.from('services').select().order('sort_order', ascending: true);
+    final data = await OfflineCache.rows(
+      'services',
+      () => _client
+          .from('services')
+          .select()
+          .order('sort_order', ascending: true),
+    );
     return data.map(ServiceModule.fromMap).toList();
   }
 
   Future<List<Promotion>> fetchPromotions() async {
-    final data = await _client.from('promotions').select().order('sort_order', ascending: true);
+    final data = await OfflineCache.rows(
+      'promotions',
+      () => _client
+          .from('promotions')
+          .select()
+          .order('sort_order', ascending: true),
+    );
     return data.map(Promotion.fromMap).toList();
   }
 
   Future<List<Region>> fetchRegions() async {
-    final data = await _client
-        .from('regions')
-        .select()
-        .order('sort_order', ascending: true)
-        .order('name', ascending: true);
+    final data = await OfflineCache.rows(
+      'regions',
+      () => _client
+          .from('regions')
+          .select()
+          .order('sort_order', ascending: true)
+          .order('name', ascending: true),
+    );
     return data.map(Region.fromMap).toList();
   }
 
   /// kind: 'food', 'shop' yoki 'master'.
   Future<List<FoodCategory>> fetchCategories(String kind) async {
-    final data = await _client
-        .from('categories')
-        .select()
-        .eq('kind', kind)
-        .order('sort_order', ascending: true);
+    final data = await OfflineCache.rows(
+      'categories.$kind',
+      () => _client
+          .from('categories')
+          .select()
+          .eq('kind', kind)
+          .order('sort_order', ascending: true),
+    );
     return data.map(FoodCategory.fromMap).toList();
   }
 
@@ -65,7 +85,10 @@ class MarketplaceRepository {
         .eq('restaurants.kind', 'shop')
         .eq('is_available', true);
     if (categoryId != null) request = request.eq('category_id', categoryId);
-    final data = await request.order('name', ascending: true).limit(100);
+    final data = await OfflineCache.rows(
+      'shop_products.${categoryId ?? 'all'}',
+      () => request.order('name', ascending: true).limit(100),
+    );
     return [
       for (final row in data)
         (
@@ -106,16 +129,26 @@ class MarketplaceRepository {
     if (categoryId != null) request = request.eq('category_id', categoryId);
     final text = _clean(query);
     if (text.isNotEmpty) request = request.ilike('full_name', '%$text%');
-    final data = await request.order('rating', ascending: false);
+    final ordered = request.order('rating', ascending: false);
+    // Qidiruv natijalari saqlanmaydi, faqat ro'yxatlar.
+    final data = text.isNotEmpty
+        ? await ordered
+        : await OfflineCache.rows(
+            'masters.${categoryId ?? 'all'}',
+            () => ordered,
+          );
     return data.map(Master.fromMap).toList();
   }
 
   Future<Master> fetchMaster(String id) async {
-    final data = await _client
-        .from('masters')
-        .select('*, categories(name)')
-        .eq('id', id)
-        .single();
+    final data = await OfflineCache.row(
+      'master.$id',
+      () => _client
+          .from('masters')
+          .select('*, categories(name)')
+          .eq('id', id)
+          .single(),
+    );
     return Master.fromMap(data);
   }
 
