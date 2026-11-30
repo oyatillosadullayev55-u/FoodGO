@@ -1,6 +1,6 @@
 # OsonGo — barchasi bir ilovada
 
-> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](https://github.com/oyatillosadullayev55-u/FoodGO/releases)
+> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](docs/YUKLAB_OLISH.md)
 
 Ovqat, ustalar, magazinlar va yetkazib berish ekotizimi.
 **Flutter + Riverpod + GoRouter + Supabase.** Oltita alohida ilova; hammasi

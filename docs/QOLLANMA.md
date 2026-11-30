@@ -20,7 +20,7 @@ o'z ilovasida ko'radi.
 
 ## O'rnatish
 
-1. [Releases](https://github.com/oyatillosadullayev55-u/FoodGO/releases)
+1. [Yuklab olish sahifasi](YUKLAB_OLISH.md) yoki [Releases](https://github.com/oyatillosadullayev55-u/FoodGO/releases)
    sahifasini telefoningizda oching.
 2. O'zingizga kerakli ilovani yuklab oling:
    - **`…-arm64.apk`** — deyarli barcha zamonaviy telefonlar uchun (2017 yildan keyingi).
