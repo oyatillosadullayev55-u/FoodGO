@@ -6,10 +6,16 @@ import '../../../core/config/app_flavor.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/content_frame.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/ui.dart';
 import '../../auth/data/user_profile.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../marketplace/marketplace_providers.dart';
+import '../home/home_page.dart' show showFavoritesSheet;
+import '../orders/orders_providers.dart';
+import '../support/feedback_dialogs.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -17,232 +23,267 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final signedIn = ref.watch(supabaseProvider).auth.currentSession != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Profil',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: ContentFrame(
-        maxWidth: 720,
-        child: profile.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primaryDark),
-          ),
-          error: (e, _) => ErrorView(
-            message: friendlyError(e),
-            onRetry: () => ref.invalidate(profileProvider),
-          ),
-          data: (p) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              // 1. OsonGo ID Foydalanuvchi ma'lumotlari
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: isDark ? Colors.white10 : AppColors.borderLight,
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    if (!isDark)
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: CircleAvatar(
-                        radius: 30,
-                        backgroundColor: isDark
-                            ? AppColors.darkSurfaceElevated
-                            : Colors.white,
-                        child: const Icon(
-                          Icons.person_rounded,
-                          size: 36,
-                          color: AppColors.dark,
+      body: SafeArea(
+        child: ContentFrame(
+          maxWidth: 720,
+          child: profile.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => ErrorView(
+              message: friendlyError(e),
+              onRetry: () => ref.invalidate(profileProvider),
+            ),
+            data: (p) => ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.sm,
+                AppSpace.md,
+                AppSpace.xl,
+              ),
+              children: [
+                _ProfileHeader(profile: p, signedIn: signedIn),
+                const SizedBox(height: AppSpace.lg),
+
+                if (p.role != UserRole.customer || p.ownsRestaurant) ...[
+                  _MenuSection(
+                    title: 'Boshqaruv paneli',
+                    items: [
+                      _MenuItem(
+                        icon: switch (p.role) {
+                          UserRole.admin => Icons.admin_panel_settings_outlined,
+                          UserRole.courier => Icons.delivery_dining_outlined,
+                          UserRole.master => Icons.engineering_outlined,
+                          _ => Icons.storefront_outlined,
+                        },
+                        title: _panelApp(p).appName,
+                        subtitle: 'Panel shu nomdagi alohida ilovada ochiladi',
+                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Bu panel "${_panelApp(p).appName}" ilovasida '
+                              'ochiladi.',
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.fullName ?? 'Foydalanuvchi',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            p.id == 'guest_user'
-                                ? 'Buyurtma berish uchun hisobingizga kiring'
-                                : (p.phone ?? p.email ?? ''),
-                            style: const TextStyle(
-                              color: AppColors.grey,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.lg),
+                ],
 
-              // 3. Rolga mos boshqaruv paneli
-              if (p.role != UserRole.customer || p.ownsRestaurant) ...[
                 _MenuSection(
-                  title: 'Boshqaruv paneli',
+                  title: 'Buyurtmalar',
                   items: [
                     _MenuItem(
-                      icon: switch (p.role) {
-                        UserRole.admin => Icons.admin_panel_settings_rounded,
-                        UserRole.courier => Icons.delivery_dining_rounded,
-                        UserRole.master => Icons.engineering_rounded,
-                        _ => Icons.storefront_rounded,
-                      },
-                      title: switch (p.role) {
-                        UserRole.admin => 'Admin paneli',
-                        UserRole.courier => 'Kuryer paneli',
-                        UserRole.master => 'Usta paneli',
-                        UserRole.shop => 'Magazin paneli',
-                        _ => 'Restoran paneli',
-                      },
-                      subtitle: switch (p.role) {
-                        UserRole.admin =>
-                          'Restoranlar, foydalanuvchilar va buyurtmalar',
-                        UserRole.courier => 'Yangi buyurtmalar va yetkazmalar',
-                        UserRole.master => 'Xizmat buyurtmalari va daromad',
-                        _ => 'Menyu va buyurtmalar boshqaruvi',
-                      },
-                      // Panel boshqa ilovada: qaysi birini ochishni aytamiz.
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Bu panel "${_panelApp(p).appName}" ilovasida '
-                            'ochiladi.',
-                          ),
-                        ),
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Buyurtmalar tarixi',
+                      subtitle: 'Kuzatish, chek va qayta buyurtma',
+                      onTap: () => context.go(AppRoutes.customerOrders),
+                    ),
+                    _MenuItem(
+                      icon: Icons.favorite_border_rounded,
+                      title: 'Sevimlilar',
+                      subtitle: "Saqlangan do'kon va restoranlar",
+                      onTap: () => showFavoritesSheet(context),
+                    ),
+                    _MenuItem(
+                      icon: Icons.handyman_outlined,
+                      title: 'Usta chaqirish',
+                      subtitle: 'Santexnik, elektrik va boshqalar',
+                      onTap: () => context.push(AppRoutes.masters),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.lg),
+
+                _MenuSection(
+                  title: 'Ilova',
+                  items: [
+                    _MenuItem(
+                      icon: Icons.notifications_none_rounded,
+                      title: 'Xabarlar',
+                      subtitle: 'Buyurtma holati va aksiyalar',
+                      onTap: () => context.go(AppRoutes.customerMessages),
+                    ),
+                    _MenuItem(
+                      icon: Icons.support_agent_rounded,
+                      title: 'Yordam va shikoyat',
+                      subtitle: 'Muammo haqida xabar berish',
+                      onTap: () => signedIn
+                          ? showComplaintDialog(context)
+                          : context.push(AppRoutes.login),
+                    ),
+                    _MenuItem(
+                      icon: Icons.info_outline_rounded,
+                      title: 'Ilova haqida',
+                      subtitle: '${AppFlavor.current.appName} 1.0.0',
+                      onTap: () => showAboutDialog(
+                        context: context,
+                        applicationName: AppFlavor.current.appName,
+                        applicationVersion: '1.0.0',
+                        applicationLegalese:
+                            'Ovqat, magazinlar, ustalar va yetkazib berish.',
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
+
+                if (!signedIn)
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: () => context.push(AppRoutes.login),
+                    icon: const Icon(Icons.login_rounded),
+                    label: const Text('Tizimga kirish'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      foregroundColor: AppColors.error,
+                      backgroundColor: Colors.transparent,
+                      side: const BorderSide(
+                        color: Color(0xFFFECACA),
+                        width: 1.5,
+                      ),
+                    ),
+                    onPressed: () async {
+                      await ref.read(authRepositoryProvider).signOut();
+                      ref.invalidate(profileProvider);
+                      if (context.mounted) context.go(AppRoutes.login);
+                    },
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Hisobdan chiqish'),
+                  ),
               ],
-
-              // 4. Bo'limlar
-              _MenuSection(
-                title: 'Buyurtmalar va To\'lovlar',
-                items: [
-                  _MenuItem(
-                    icon: Icons.location_on_rounded,
-                    title: 'Mening manzillarim',
-                    subtitle: 'Uy, Ishxona va boshqa manzillar',
-                    onTap: () => _comingSoon(context),
-                  ),
-                  _MenuItem(
-                    icon: Icons.account_balance_wallet_rounded,
-                    title: 'To\'lov usullari & OsonGo Pay',
-                    subtitle: 'Bank kartalarini boshqarish',
-                    onTap: () => _comingSoon(context),
-                  ),
-                  _MenuItem(
-                    icon: Icons.local_offer_rounded,
-                    title: 'Promokodlar va Chegirmalar',
-                    subtitle: 'Faol bonuslar va sovg\'alar',
-                    onTap: () => _comingSoon(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              _MenuSection(
-                title: 'Qo\'shimcha',
-                items: [
-                  _MenuItem(
-                    icon: Icons.notifications_none_rounded,
-                    title: 'Bildirishnomalar',
-                    subtitle: 'Buyurtma holati xabarlari',
-                    onTap: () => context.go(AppRoutes.customerMessages),
-                  ),
-                  _MenuItem(
-                    icon: Icons.headset_mic_rounded,
-                    title: 'Qo\'llab-quvvatlash xizmati',
-                    subtitle: 'Yordam va savollar',
-                    onTap: () => _comingSoon(context),
-                  ),
-                  _MenuItem(
-                    icon: Icons.info_outline_rounded,
-                    title: 'Ilova haqida',
-                    subtitle: 'OsonGo v1.0.0',
-                    onTap: () => showAboutDialog(
-                      context: context,
-                      applicationName: AppFlavor.current.appName,
-                      applicationVersion: "1.0.0",
-                      applicationLegalese:
-                          "Ovqat, magazinlar, ustalar va yetkazib berish.",
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // 4. Kirish yoki chiqish tugmasi
-              if (ref.watch(supabaseProvider).auth.currentSession == null)
-                ElevatedButton.icon(
-                  onPressed: () => context.push(AppRoutes.login),
-                  icon: const Icon(Icons.login_rounded),
-                  label: const Text('Tizimga kirish'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                )
-              else
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await ref.read(authRepositoryProvider).signOut();
-                    ref.invalidate(profileProvider);
-                    if (context.mounted) context.go(AppRoutes.login);
-                  },
-                  icon: const Icon(Icons.logout_rounded),
-                  label: const Text('Hisobdan chiqish'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    foregroundColor: AppColors.error,
-                    side: const BorderSide(color: AppColors.error, width: 1.2),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Gradient sarlavha: ism, telefon va uchta ko'rsatkich (Figma: "05 Profil").
+class _ProfileHeader extends ConsumerWidget {
+  const _ProfileHeader({required this.profile, required this.signedIn});
+
+  final UserProfile profile;
+  final bool signedIn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = profile;
+    final name = signedIn && (p.fullName?.trim().isNotEmpty ?? false)
+        ? p.fullName!.trim()
+        : 'Mehmon';
+    // Mehmonda buyurtma yo'q: so'rov yubormaymiz.
+    final orders = signedIn
+        ? ref.watch(ordersProvider).asData?.value.length
+        : null;
+    final services = signedIn
+        ? ref.watch(myServiceRequestsProvider).asData?.value.length
+        : null;
+    final saved = ref.watch(favoritesProvider).length;
+
+    Widget stat(String value, String label) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(AppSpace.md - 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return InkCard(
+      padding: const EdgeInsets.all(AppSpace.lg - 4),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.2),
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: signedIn
+                    ? Text(
+                        name.characters.first.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      )
+                    : const Icon(Icons.person_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: AppSpace.md - 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      signedIn
+                          ? (p.phone ?? p.email ?? '')
+                          : 'Buyurtma berish uchun hisobingizga kiring',
+                      maxLines: 2,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              stat(orders == null ? '—' : '$orders', 'Buyurtma'),
+              const SizedBox(width: AppSpace.sm),
+              stat('$saved', 'Sevimli'),
+              const SizedBox(width: AppSpace.sm),
+              stat(services == null ? '—' : '$services', 'Xizmat'),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -256,73 +297,83 @@ class _MenuSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 6, bottom: 8),
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              color: AppColors.grey,
-            ),
+          padding: const EdgeInsets.only(
+            left: AppSpace.xs,
+            bottom: AppSpace.sm,
           ),
+          child: CapsLabel(title),
         ),
-        Material(
-          color: isDark ? AppColors.darkSurface : Colors.white,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: isDark ? Colors.white10 : AppColors.borderLight,
-              width: 0.8,
-            ),
-          ),
-          child: ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => Divider(
-              height: 1,
-              color: isDark ? Colors.white10 : AppColors.borderLight,
-            ),
-            itemBuilder: (context, i) {
-              final it = items[i];
-              return ListTile(
-                onTap: it.onTap,
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.greyLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(it.icon, color: AppColors.dark, size: 20),
-                ),
-                title: Text(
-                  it.title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14.5,
-                  ),
-                ),
-                subtitle: Text(
-                  it.subtitle,
-                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
-                ),
-                trailing: const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: AppColors.grey,
-                ),
-              );
-            },
+        SoftCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 68),
+                _MenuTile(item: items[i]),
+              ],
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({required this.item});
+
+  final _MenuItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      onTap: item.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.md - 2,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.darkSurfaceElevated
+                    : AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(item.icon, color: AppColors.primary, size: 20),
+            ),
+            const SizedBox(width: AppSpace.md - 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  Text(
+                    item.subtitle,
+                    style: const TextStyle(fontSize: 12, color: AppColors.grey),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.greyMuted),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -347,9 +398,3 @@ AppFlavor _panelApp(UserProfile p) => AppFlavor.forRole(
       ? UserRole.restaurant
       : p.role,
 );
-
-/// Hali ishlab chiqilmagan bo'lim.
-void _comingSoon(BuildContext context) => ScaffoldMessenger.of(context)
-    .showSnackBar(
-      const SnackBar(content: Text("Bu bo'lim tez orada ishga tushadi")),
-    );

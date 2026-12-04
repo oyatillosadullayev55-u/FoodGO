@@ -7,9 +7,11 @@ import '../../../core/errors/error_mapper.dart';
 import '../../../core/config/app_flavor.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/brand_wordmark.dart';
 import '../../../core/widgets/content_frame.dart';
+import '../../../core/widgets/ui.dart';
 import '../providers/auth_providers.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -160,195 +162,247 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final flavor = AppFlavor.current;
+    final top = MediaQuery.paddingOf(context).top;
+
+    final form = Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Xush kelibsiz!',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const Text(
+            'Hisobingizga kiring',
+            style: TextStyle(color: AppColors.grey, fontSize: 14),
+          ),
+          const SizedBox(height: AppSpace.md + 2),
+          TextFormField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
+            decoration: const InputDecoration(
+              hintText: 'Email manzil',
+              prefixIcon: Icon(Icons.email_outlined),
+            ),
+            validator: Validators.email,
+          ),
+          const SizedBox(height: AppSpace.md - 4),
+          TextFormField(
+            controller: _password,
+            obscureText: _obscure,
+            autofillHints: const [AutofillHints.password],
+            onFieldSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              hintText: 'Parol',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                tooltip: _obscure ? "Parolni ko'rsatish" : 'Parolni yashirish',
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: AppColors.grey,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+            validator: Validators.password,
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _loading ? null : _forgotPassword,
+              child: const Text(
+                'Parolni unutdingizmi?',
+                style: TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            onPressed: _loading ? null : _submit,
+            child: _loading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.onPrimary,
+                    ),
+                  )
+                : const Text('Kirish'),
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: ContentFrame(
-              maxWidth: 440,
+      body: AutofillGroup(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            // Gradient sarlavha (Figma: "06 Kirish")
+            Container(
+              decoration: const BoxDecoration(
+                gradient: AppColors.brandGradient,
+              ),
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                top + AppSpace.xl,
+                AppSpace.lg,
+                AppSpace.xl + 48,
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: BrandLogo(size: 84)),
-                  const SizedBox(height: 18),
-                  const Center(child: BrandWordmark(size: 32)),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      AppFlavor.current.loginSubtitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.grey,
-                        fontSize: 14.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 28),
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkSurface : Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: isDark ? Colors.white10 : AppColors.borderLight,
-                        width: 0.8,
-                      ),
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-                          TextFormField(
-                            controller: _email,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              hintText: 'Email manzil',
-                              prefixIcon: Icon(
-                                Icons.email_outlined,
-                                color: AppColors.dark,
-                              ),
-                            ),
-                            validator: Validators.email,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _password,
-                            obscureText: _obscure,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              hintText: 'Parol',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline_rounded,
-                                color: AppColors.dark,
-                              ),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscure
-                                      ? Icons.visibility_off_rounded
-                                      : Icons.visibility_rounded,
-                                  color: AppColors.grey,
-                                ),
-                                onPressed: () =>
-                                    setState(() => _obscure = !_obscure),
-                              ),
-                            ),
-                            validator: Validators.password,
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: _loading ? null : _forgotPassword,
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.primary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                minimumSize: const Size(0, 32),
-                              ),
-                              child: const Text(
-                                'Parolni unutdingizmi?',
-                                style: TextStyle(fontSize: 12.5),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _loading ? null : _submit,
-                              child: _loading
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.onPrimary,
-                                      ),
-                                    )
-                                  : const Text('Kirish'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const BrandLogo(size: 72),
                   ),
-                  if (AppFlavor.current.allowsRegistration) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        "Hisobingiz yo'qmi?",
-                        style: TextStyle(color: AppColors.grey, fontSize: 13.5),
-                      ),
-                      TextButton(
-                        onPressed: () => context.go(AppRoutes.register),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                        ),
-                        child: const Text(
-                          "Ro'yxatdan o'tish",
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ],
-                  ),
-                  ],
-                  if (AppFlavor.current.allowsGuest) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => context.go(AppRoutes.customerHome),
-                    icon: const Icon(Icons.explore_outlined, size: 18),
-                    label: const Text('Mehmon sifatida davom etish'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(
-                        color: AppColors.borderLight,
-                        width: 1.2,
-                      ),
-                    ),
-                  ),
-                  ],
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.darkSurface
-                          : AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline_rounded,
-                          size: 18,
-                          color: AppColors.dark,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            AppFlavor.current.allowsRegistration
-                                ? "Ro'yxatdan o'tgan foydalanuvchi mijoz "
-                                    "sifatida boshlaydi."
-                                : "Hisobni administrator beradi. Email va "
-                                    "parolni undan oling.",
-                            style: const TextStyle(fontSize: 12.5, height: 1.35),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: AppSpace.md - 4),
+                  const BrandWordmark(size: 30, onDark: true),
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    flavor.loginSubtitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                 ],
               ),
             ),
-          ),
+            Transform.translate(
+              offset: const Offset(0, -48),
+              child: ContentFrame(
+                maxWidth: 440,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          boxShadow: AppColors.overlayShadow,
+                        ),
+                        child: SoftCard(
+                          radius: AppRadius.xl,
+                          padding: const EdgeInsets.all(AppSpace.lg - 2),
+                          child: form,
+                        ),
+                      ),
+                      if (flavor.allowsGuest) ...[
+                        const SizedBox(height: AppSpace.md),
+                        const Row(
+                          children: [
+                            Expanded(child: Divider()),
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppSpace.md - 4,
+                              ),
+                              child: Text(
+                                'yoki',
+                                style: TextStyle(
+                                  color: AppColors.grey,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          onPressed: () => context.go(AppRoutes.customerHome),
+                          icon: const Icon(
+                            Icons.person_outline_rounded,
+                            size: 20,
+                          ),
+                          label: const Text('Mehmon sifatida davom etish'),
+                        ),
+                      ],
+                      if (flavor.allowsRegistration) ...[
+                        const SizedBox(height: AppSpace.sm),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              "Hisobingiz yo'qmi?",
+                              style: TextStyle(
+                                color: AppColors.grey,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => context.go(AppRoutes.register),
+                              child: const Text(
+                                "Ro'yxatdan o'tish",
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        const SizedBox(height: AppSpace.md),
+                        const _InfoNote(
+                          "Hisobni administrator beradi. Email va parolni "
+                          'undan oling.',
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _InfoNote extends StatelessWidget {
+  const _InfoNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.md - 2),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 12.5, height: 1.4),
+            ),
+          ),
+        ],
       ),
     );
   }

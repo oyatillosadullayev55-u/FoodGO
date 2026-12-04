@@ -1,7 +1,7 @@
 name: osongo_master
 description: "Ustalar uchun: xizmat so'rovlari, ish holati, daromad va baholar."
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.13.4

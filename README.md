@@ -1,6 +1,6 @@
 # OsonGo — barchasi bir ilovada
 
-> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](docs/YUKLAB_OLISH.md) · [dizayn (Stitch)](docs/DIZAYN.md)
+> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](docs/YUKLAB_OLISH.md) · [dizayn](docs/DIZAYN.md) · [Figma](https://www.figma.com/design/doP5ImwkCqzK6Q0YoCvEE2)
 
 Ovqat, ustalar, magazinlar va yetkazib berish ekotizimi.
 **Flutter + Riverpod + GoRouter + Supabase.** Oltita alohida ilova; hammasi

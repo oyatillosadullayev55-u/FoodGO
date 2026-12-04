@@ -11,6 +11,30 @@ Bu hujjatda:
 
 ![Stitch va ilova: bosh sahifa](screenshots/stitch_bosh_sahifa.png)
 
+## Figma fayli
+
+**https://www.figma.com/design/doP5ImwkCqzK6Q0YoCvEE2**
+
+| Sahifa | Ichida |
+|---|---|
+| Dizayn tizimi | Ranglar, matn uslublari, soyalar; Button, Chip, Status badge, Input komponentlari |
+| Mijoz ilovasi | Restoranlar, Restoran sahifasi, Savat, Buyurtma berish, Profil, Kirish |
+| Hamkor ilovalari | Restoran paneli, Menyu va stop-list, Kuryer radari, PIN bilan topshirish |
+
+- Ranglar, oraliqlar va burchaklar Figma'da **o'zgaruvchi** (Variables):
+  `Primitives` → `Color` → `Layout`. Komponentlar shu o'zgaruvchilarga
+  bog'langan.
+- Har bir tokenning kod sintaksisida Flutter'dagi nomi turadi
+  (`AppColors.primary`, `AppSpace.md`, `AppRadius.lg`). Shuning uchun
+  Figma'dagi nom kodda ham shunday topiladi.
+- Ekranlar [`design/figma/`](../design/figma) dagi HTML'dan yig'ilgan:
+  `python design/figma/build.py`, so'ng `html_to_figma`. Bu HTML Flutter
+  ekranlari uchun ham namuna bo'ladi.
+- Figma bepul (Starter) tarifida: 3 ta sahifa va o'zgaruvchilarda bitta
+  rejim. Shuning uchun Figma'da faqat yorug' rejim bor, tungi rejim kodda.
+
+![Figma: mijoz ilovasi](screenshots/figma_mijoz.png)
+
 ---
 
 ## 1. Dizayn tizimi
@@ -49,6 +73,28 @@ Faqat lotin harflari va belgilar qoldirilgan. Litsenziya: SIL OFL 1.1
 Maketda matnlar uchun Inter ham bor. Uni ataylab qo'shmadim: butun ilova
 bitta shriftda yaxlit ko'rinadi va APK kichikroq bo'ladi.
 
+### Oraliq va burchaklar — `app_tokens.dart`
+
+Figma'dagi `Layout` o'zgaruvchilari bilan bir xil nomlangan.
+
+| Token | Qiymat | Qayerda |
+|---|---|---|
+| `AppSpace.xs` / `sm` / `md` / `lg` / `xl` | 4 / 8 / 16 / 24 / 32 | belgi va matn / yaqin elementlar / karta ichi / bo'limlar / katta bloklar |
+| `AppRadius.sm` / `md` / `lg` / `xl` / `full` | 8 / 12 / 16 / 24 / 999 | ichki rasm / maydon va rasm / karta / banner va oyna / chip va tugma |
+
+### Umumiy komponentlar — `core/widgets/ui.dart`
+
+| Widget | Figma | Vazifasi |
+|---|---|---|
+| `SoftCard` | Elevation/Card | Oq karta, ingichka chegara va soya |
+| `ImagePill` | — | Rasm ustidagi "30–40 daq", "Tugagan" |
+| `RatingPill` | — | "★ 4.8 (12.5K)" |
+| `StatusChip` | Status badge | Buyurtma holati |
+| `StepIndicator` | — | "✓ Savat ── 2 Manzil ── 3 Tasdiq" |
+| `SummaryRow` | — | Hisob qatori |
+| `BottomActionBar` | Elevation/Overlay | Pastdagi asosiy tugma paneli |
+| `OpenStatePill` | — | "● Ochiq · 23:00 gacha" (ish vaqtidan hisoblanadi) |
+
 ### Shakllar — `app_theme.dart`
 
 | Element | Maket | Ilovada |
@@ -77,18 +123,18 @@ Belgilar:
 | `buyurtmalar_tarixi_osongo` | ✅ | Buyurtmalar: qidiruv, Barchasi / Faol / Yetkazilgan / Bekor qilingan saralash, "Kuzatish", "Chek", "Qayta buyurtma" |
 | `buyurtmani_baholash_va_sharh_qoldirish_osongo` | ✅ | Baholash oynasi: yulduz, daraja nomi ("A'lo daraja (5.0)"), tezkor teglar. Rasm yuklash va choy puli yo'q |
 | `jonli_buyurtma_va_kuryer_kuzatuvi_osongo` | ✅ | Kuzatuv: xarita, bosqichlar, kuryer, tarkib va **topshirish PIN kodi** |
-| `restoranlar_katalogi_osongo` | 🎨 | Restoranlar ro'yxati |
-| `restoran_va_taom_konstruktori_osongo` | 🎨 | Restoran sahifasi. Taom "konstruktori" (porsiya, qo'shimchalar) yo'q: bazada variant jadvali yo'q |
+| `restoranlar_katalogi_osongo` | ✅ | Restoranlar: qidiruv, kategoriyalar, katta kartalar (vaqt, sevimli, reyting, "Ochiq · 23:00 gacha") |
+| `restoran_va_taom_konstruktori_osongo` | ✅ | Restoran sahifasi: katta rasm, ma'lumot kartasi, bo'limga o'tkazuvchi chiplar, o'ngda rasmli mahsulotlar. Taom "konstruktori" (porsiya, qo'shimchalar) yo'q: bazada variant jadvali yo'q |
 | `magazinlar_va_supermarket_katalogi_osongo` | 🎨 | Magazinlar va Mahsulotlar |
 | `mahsulot_kartochkasi_pdp_osongo` | 🎨 | Mahsulot do'kon sahifasida. Alohida mahsulot sahifasi, rang/xotira tanlash va bo'lib to'lash yo'q |
-| `marketplace_savatchasi_osongo`, `savat_va_to_lov_osongo` | 🎨 | Savat. Bir savatda faqat bitta do'kon; promokod va keshbek yo'q |
-| `buyurtmani_rasmiylashtirish_va_to_lov_osongo` | 🎨 | Buyurtma berish: manzil, xarita, izoh, "Eshik oldida qoldirish". To'lov faqat naqd |
+| `marketplace_savatchasi_osongo`, `savat_va_to_lov_osongo` | ✅ | Savat: do'kon, rasmli mahsulotlar, yetkazish va to'lov, hisob. Bir savatda faqat bitta do'kon; promokod va keshbek yo'q |
+| `buyurtmani_rasmiylashtirish_va_to_lov_osongo` | ✅ | Buyurtma berish: bosqichlar, manzil va xarita, aloqa, "Eshik oldida qoldirish", to'lov, pastda jami summa. To'lov faqat naqd |
 | `buyurtma_va_kafolatlangan_to_lov` | ⏳ | Escrow (kafolatlangan) to'lov yo'q: to'lov tizimi ulanmagan |
 | `buyurtma_cheki_va_tafsilotlari_osongo` | 🎨 | Kuzatuv sahifasidagi tarkib va summa. QR chek va PDF yo'q |
 | `usta_chaqirish_va_xizmatlar_oqimi_osongo` | 🎨 | Usta sahifasi → "Ustani chaqirish". Muammo turlari narxi, shoshilinch/rejali vaqt va rasm yo'q |
 | `kuryer_bilan_aloqa_va_chat_osongo` | ⏳ | Chat yo'q. Hozir kuryerga qo'ng'iroq tugmasi bor |
-| `mijoz_profili_va_osongo_pay_hamyoni_osongo` | 🎨 | Profil. OsonGo Pay hamyoni, kartalar va keshbek yo'q |
-| `ro_yxatdan_o_tish_va_rolni_tanlash_osongo` | 🎨 | Ro'yxatdan o'tish. Rol tanlanmaydi: har rolning o'z ilovasi bor |
+| `mijoz_profili_va_osongo_pay_hamyoni_osongo` | ✅ | Profil: gradient sarlavha, haqiqiy ko'rsatkichlar (buyurtma, sevimli, xizmat), ishlaydigan bandlar. OsonGo Pay hamyoni, kartalar va keshbek yo'q |
+| `ro_yxatdan_o_tish_va_rolni_tanlash_osongo` | ✅ | Kirish: gradient sarlavha, forma kartasi, "Mehmon sifatida davom etish". Ro'yxatdan o'tishda rol tanlanmaydi: har rolning o'z ilovasi bor |
 | `profilni_to_ldirish_va_xush_kelibsiz_osongo` | 🎨 | Ro'yxatdan o'tish shaklida ism va telefon |
 | `sms_tasdiqlash_va_xavfsizlik_osongo` | ⏳ | SMS kod yo'q: kirish email va parol bilan |
 | `hisobni_tiklash_osongo`, `yangi_parol_o_rnatish_osongo`, `tiklash_muvaffaqiyatli_va_sessiyalar_osongo` | 🎨 | Parolni tiklash: emailga 6 xonali kod. Faol qurilmalar ro'yxati yo'q |

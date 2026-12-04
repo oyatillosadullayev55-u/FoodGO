@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'content_frame.dart';
 import '../utils/money.dart';
 
 /// Rasmlar osongo_core paketida turadi; ilovalarda shu nom bilan topiladi.
@@ -919,4 +920,237 @@ String? growthText(num current, num previous) {
   final p = (current - previous) / previous * 100;
   final digits = p.abs() >= 10 ? 0 : 1;
   return '${p >= 0 ? '+' : ''}${p.toStringAsFixed(digits)}%';
+}
+
+/// Rasm ustidagi kichik yorliq: "30–40 daq", "Tez yetkazish".
+class ImagePill extends StatelessWidget {
+  const ImagePill({
+    super.key,
+    required this.label,
+    this.icon,
+    this.color = Colors.white,
+    this.textColor = AppColors.dark,
+  });
+
+  final String label;
+  final IconData? icon;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: textColor),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Binafsha fondagi reyting: "★ 4.8 (12.5K)". Baho bo'lmasa "Yangi".
+class RatingPill extends StatelessWidget {
+  const RatingPill(this.rating, {super.key, this.count = 0});
+
+  final double rating;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurfaceElevated : AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, size: 14, color: AppColors.accentGold),
+          const SizedBox(width: 2),
+          Text(
+            rating == 0 ? 'Yangi' : rating.toStringAsFixed(1),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+            ),
+          ),
+          if (count > 0)
+            Text(
+              ' (${compactCount(count)})',
+              style: const TextStyle(fontSize: 11, color: AppColors.grey),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ekran pastidagi asosiy amal paneli: oq fon, yuqorida ingichka chiziq va
+/// soya. `bottomNavigationBar` ga qo'yiladi; [header] — summa qatori kabi
+/// tugma ustidagi qo'shimcha.
+class BottomActionBar extends StatelessWidget {
+  const BottomActionBar({super.key, required this.child, this.header});
+
+  final Widget child;
+  final Widget? header;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark
+                ? AppColors.darkSurfaceElevated
+                : AppColors.cardBorder,
+          ),
+        ),
+        boxShadow: isDark ? null : AppColors.overlayShadow,
+      ),
+      child: SafeArea(
+        top: false,
+        child: ContentFrame.bar(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (header != null) ...[header!, const SizedBox(height: 10)],
+                child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hisob qatori: "Yetkazib berish ........ 10 000 so'm".
+class SummaryRow extends StatelessWidget {
+  const SummaryRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = emphasized
+        ? const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)
+        : const TextStyle(fontSize: 14, color: AppColors.grey);
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: style)),
+        Text(value, style: style),
+      ],
+    );
+  }
+}
+
+/// Bosqichlar: "✓ Savat ── 2 Manzil ── 3 Tasdiq". [current] — 0 dan.
+class StepIndicator extends StatelessWidget {
+  const StepIndicator({super.key, required this.steps, required this.current});
+
+  final List<String> steps;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (var i = 0; i < steps.length; i++) {
+      if (i > 0) {
+        children.add(
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: i <= current ? AppColors.primary : AppColors.borderLight,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        );
+      }
+      final done = i < current;
+      final active = i == current;
+      children.add(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done
+                    ? AppColors.success
+                    : active
+                    ? AppColors.primary
+                    : AppColors.greyLight,
+              ),
+              child: done
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    )
+                  : Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: active ? Colors.white : AppColors.grey,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              steps[i],
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: active ? AppColors.primary : AppColors.greyMuted,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Semantics(
+      label: 'Bosqich ${current + 1} / ${steps.length}: ${steps[current]}',
+      child: ExcludeSemantics(child: Row(children: children)),
+    );
+  }
 }

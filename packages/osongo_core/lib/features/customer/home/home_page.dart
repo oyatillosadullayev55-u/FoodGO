@@ -370,7 +370,7 @@ class _TopBar extends ConsumerWidget {
         const SizedBox(width: 8),
         _RoundChip(
           tooltip: 'Saqlangan',
-          onTap: () => _showFavorites(context),
+          onTap: () => showFavoritesSheet(context),
           child: Badge(
             isLabelVisible: saved > 0,
             smallSize: 7,
@@ -429,7 +429,7 @@ class _RoundChip extends StatelessWidget {
 }
 
 /// Sevimli do'kon va restoranlar ro'yxati.
-void _showFavorites(BuildContext context) {
+void showFavoritesSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -1185,12 +1185,12 @@ class _FeaturedRestaurant extends ConsumerWidget {
                     child: Row(
                       children: [
                         if (store.deliveryTime != null)
-                          _ImagePill(
+                          ImagePill(
                             icon: Icons.timer_outlined,
                             label: store.deliveryTime!,
                           ),
                         const SizedBox(width: 6),
-                        const _ImagePill(
+                        const ImagePill(
                           label: 'Tez yetkazish',
                           color: Color(0xFF6FFBBE),
                           textColor: Color(0xFF005236),
@@ -1291,48 +1291,6 @@ class _FeaturedRestaurant extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ImagePill extends StatelessWidget {
-  const _ImagePill({
-    required this.label,
-    this.icon,
-    this.color = Colors.white,
-    this.textColor = AppColors.dark,
-  });
-
-  final String label;
-  final IconData? icon;
-  final Color color;
-  final Color textColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: textColor),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: textColor,
-            ),
-          ),
-        ],
       ),
     );
   }

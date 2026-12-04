@@ -54,6 +54,30 @@ class Restaurant {
 
   static String _hm(String t) => t.length >= 5 ? t.substring(0, 5) : t;
 
+  /// Ish vaqti bo'yicha hozir ochiqmi. Vaqt kiritilmagan bo'lsa null.
+  /// Tundan o'tadigan jadval (masalan 18:00 - 02:00) ham hisobga olinadi.
+  bool? isOpenAt(DateTime now) {
+    final open = _minutes(openTime);
+    final close = _minutes(closeTime);
+    if (open == null || close == null) return null;
+    final t = now.hour * 60 + now.minute;
+    if (open == close) return true;
+    return open < close ? t >= open && t < close : t >= open || t < close;
+  }
+
+  /// Yopilish vaqti "23:00" ko'rinishida.
+  String? get closesAt => closeTime == null ? null : _hm(closeTime!);
+
+  static int? _minutes(String? hm) {
+    if (hm == null) return null;
+    final parts = hm.split(':');
+    if (parts.length < 2) return null;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return null;
+    return h * 60 + m;
+  }
+
   factory Restaurant.fromMap(Map<String, dynamic> map) {
     return Restaurant(
       id: map['id'] as String,

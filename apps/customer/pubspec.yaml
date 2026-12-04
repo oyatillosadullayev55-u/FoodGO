@@ -1,7 +1,7 @@
 name: osongo_customer
 description: "Ovqat, magazinlar, ustalar va yetkazib berish bitta ilovada."
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.13.4

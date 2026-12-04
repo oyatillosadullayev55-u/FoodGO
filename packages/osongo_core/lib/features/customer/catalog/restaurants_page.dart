@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/food_images.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/ui.dart';
 import '../../../models/restaurant.dart';
 import '../../marketplace/marketplace_providers.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'catalog_scaffold.dart';
+import 'store_list_card.dart';
 
 /// Do'kon rasmi; restoranda rasm bo'lmasa nomiga qarab tanlanadi.
-String? storeImage(Restaurant r) => r.isShop
-    ? r.imageUrl
-    : FoodImages.getRestaurantImage(r.name, r.imageUrl);
+String? storeImage(Restaurant r) =>
+    r.isShop ? r.imageUrl : FoodImages.getRestaurantImage(r.name, r.imageUrl);
 
 class RestaurantsPage extends ConsumerStatefulWidget {
   const RestaurantsPage({super.key});
@@ -38,17 +37,14 @@ class _RestaurantsPageState extends ConsumerState<RestaurantsPage> {
         ref.invalidate(storesProvider(args));
       },
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: PromoBanner(
-            title: 'Mazali taomlar endi yanada yaqin!',
-            buttonLabel: 'Buyurtma qilish',
-            image: 'assets/images/burger_banner.webp',
-            gradient: const LinearGradient(
-              colors: [Color(0xFF150B2E), Color(0xFF4A1D6B)],
-            ),
-            onTap: () => context.push(AppRoutes.customerSearch),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.md,
+            AppSpace.xs,
+            AppSpace.md,
+            AppSpace.md - 4,
           ),
+          child: CatalogSearchField(hint: 'Restoran yoki taom qidiring...'),
         ),
         CategoryChipsBar(
           kind: 'food',
@@ -61,107 +57,42 @@ class _RestaurantsPageState extends ConsumerState<RestaurantsPage> {
           builder: (list) => list.isEmpty
               ? const EmptyView(
                   icon: Icons.storefront_outlined,
-                  title: "Restoran topilmadi",
+                  title: 'Restoran topilmadi',
+                  message: "Boshqa kategoriyani tanlang yoki qidiruvdan foydalaning.",
                 )
-              : StoreGrid(stores: list),
+              : StoreList(stores: list, title: 'Tavsiya etilgan'),
         ),
       ],
     );
   }
 }
 
-class StoreGrid extends StatelessWidget {
-  const StoreGrid({super.key, required this.stores});
+/// Do'konlar ro'yxati: telefonda bitta ustun, keng ekranda katakcha.
+class StoreList extends StatelessWidget {
+  const StoreList({super.key, required this.stores, required this.title});
 
   final List<Restaurant> stores;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
-    return AdaptiveGrid(
-      minItemWidth: 155,
-      children: [for (final r in stores) _StoreCard(store: r)],
-    );
-  }
-}
-
-class _StoreCard extends ConsumerWidget {
-  const _StoreCard({required this.store});
-
-  final Restaurant store;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final favorite = ref.watch(
-      favoritesProvider.select((f) => f.contains(store.id)),
-    );
-    return SoftCard(
-      padding: EdgeInsets.zero,
-      onTap: () => context.push(AppRoutes.restaurantPath(store.id)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              AspectRatio(
-                aspectRatio: 1.35,
-                child: AppImage(
-                  storeImage(store),
-                  width: double.infinity,
-                  fallbackIcon: Icons.restaurant_rounded,
-                ),
-              ),
-              Positioned(
-                top: 2,
-                right: 2,
-                child: IconButton(
-                  tooltip: favorite ? 'Sevimlidan olish' : 'Sevimliga qo\'shish',
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.black38,
-                    foregroundColor: favorite
-                        ? AppColors.accentRed
-                        : Colors.white,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    favorite
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: 19,
-                  ),
-                  onPressed: () =>
-                      ref.read(favoritesProvider.notifier).toggle(store.id),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  store.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                RatingLine(store.rating, count: store.ratingCount),
-                const SizedBox(height: 2),
-                Text(
-                  store.deliveryTime ?? store.workingHours ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
+        Text(
+          "${stores.length} ta · reyting bo'yicha",
+          style: const TextStyle(fontSize: 12, color: AppColors.grey),
+        ),
+        const SizedBox(height: AppSpace.md - 4),
+        AdaptiveGrid(
+          minItemWidth: 330,
+          children: [for (final r in stores) StoreListCard(store: r)],
+        ),
+      ],
     );
   }
 }

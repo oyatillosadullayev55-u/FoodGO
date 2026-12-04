@@ -43,6 +43,7 @@ class AppColors {
   static const warningSoft = Color(0xFFFEF3C7);
   static const warningText = Color(0xFFB45309);
   static const error = Color(0xFFEF4444);
+  static const errorSoft = Color(0xFFFEF2F2);
 
   // Tungi rejim
   static const darkBg = Color(0xFF0F0C1D);

@@ -1,7 +1,7 @@
 name: osongo_restaurant
 description: "Restoran egalari uchun: buyurtmalar, menyu va daromad."
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.13.4

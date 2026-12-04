@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/food_images.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/quantity_stepper.dart';
@@ -11,6 +12,21 @@ import '../../../models/restaurant.dart';
 import '../cart/cart_actions.dart';
 import '../cart/cart_provider.dart';
 
+/// Mahsulot rasmi: magazinda faqat o'z rasmi, restoranda nomiga qarab
+/// taom rasmi tanlanadi.
+String? productImage(Restaurant? store, Product product) =>
+    store?.isShop ?? false
+    ? product.imageUrl
+    : FoodImages.getProductImage(
+        product.name,
+        product.categoryName,
+        product.imageUrl,
+      );
+
+/// Menyudagi taom yoki mahsulot (Figma: "02 Restoran sahifasi").
+///
+/// Chapda nom, tavsif va narx; o'ngda rasm, uning burchagida "+" tugmasi.
+/// Savatda bo'lsa "+" o'rniga − 2 + hisoblagich chiqadi.
 class ProductTile extends ConsumerWidget {
   const ProductTile({
     super.key,
@@ -21,59 +37,53 @@ class ProductTile extends ConsumerWidget {
   final Restaurant restaurant;
   final Product product;
 
+  static const _imageSize = 96.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final qty = ref.watch(cartProvider.select((c) => c.quantityOf(product.id)));
     final cart = ref.read(cartProvider.notifier);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final unavailable = !product.isAvailable || product.isSoldOut;
+
+    final Widget action;
+    if (unavailable) {
+      action = const ImagePill(
+        label: 'Tugagan',
+        color: AppColors.greyLight,
+        textColor: AppColors.grey,
+      );
+    } else if (qty == 0) {
+      action = Material(
+        color: AppColors.primary,
+        shape: const CircleBorder(),
+        elevation: 3,
+        shadowColor: AppColors.primary.withValues(alpha: 0.5),
+        child: IconButton(
+          tooltip: "Savatga qo'shish",
+          visualDensity: VisualDensity.compact,
+          onPressed: () => addProductToCart(context, ref, restaurant, product),
+          icon: const Icon(Icons.add_rounded, color: AppColors.onPrimary),
+        ),
+      );
+    } else {
+      action = QuantityStepper(
+        quantity: qty,
+        onMinus: () => cart.decrement(product.id),
+        onPlus: () => cart.add(restaurant, product),
+      );
+    }
 
     return Opacity(
-      opacity: product.isAvailable ? 1 : 0.45,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? Colors.white10 : AppColors.borderLight,
-            width: 0.8,
-          ),
-          boxShadow: [
-            if (!isDark)
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-          ],
-        ),
+      opacity: unavailable ? 0.5 : 1,
+      child: SoftCard(
+        margin: const EdgeInsets.only(bottom: AppSpace.md - 4),
+        padding: const EdgeInsets.all(AppSpace.md - 2),
+        onTap: unavailable || qty > 0
+            ? null
+            : () => addProductToCart(context, ref, restaurant, product),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Taom rasmi
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                width: 88,
-                height: 88,
-                child: AppImage(
-                  // Magazin mahsulotiga taom rasmi qo'yilmaydi.
-                  restaurant.isShop
-                      ? product.imageUrl
-                      : FoodImages.getProductImage(
-                          product.name,
-                          product.categoryName,
-                          product.imageUrl,
-                        ),
-                  fallbackIcon: restaurant.isShop
-                      ? Icons.inventory_2_rounded
-                      : Icons.fastfood_rounded,
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            // Taom tafsilotlari
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,13 +94,12 @@ class ProductTile extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      height: 1.2,
+                      fontSize: 15.5,
+                      height: 1.25,
                     ),
                   ),
-                  if (product.description != null &&
-                      product.description!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+                  if (product.description?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       product.description!,
                       maxLines: 2,
@@ -98,87 +107,56 @@ class ProductTile extends ConsumerWidget {
                       style: const TextStyle(
                         color: AppColors.grey,
                         fontSize: 12.5,
-                        height: 1.25,
+                        height: 1.35,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     formatSom(product.price),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      color: isDark ? Colors.white : AppColors.dark,
+                      fontSize: 15.5,
                     ),
                   ),
+                  if (restaurant.isShop && product.stock != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      unavailable
+                          ? 'Omborda qolmagan'
+                          : 'Omborda: ${product.stock}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.grey,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            // Qo'shish yoki hisoblagich tugmasi
-            if (!product.isAvailable || product.isSoldOut)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.greyLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'Tugagan',
-                  style: TextStyle(
-                    color: AppColors.grey,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              )
-            else if (qty == 0)
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () =>
-                    addProductToCart(context, ref, restaurant, product),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.3),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
+            const SizedBox(width: AppSpace.md - 4),
+            SizedBox(
+              width: _imageSize + 6,
+              height: _imageSize + (qty > 0 ? 22 : 8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    child: SizedBox.square(
+                      dimension: _imageSize,
+                      child: AppImage(
+                        productImage(restaurant, product),
+                        fallbackIcon: restaurant.isShop
+                            ? Icons.inventory_2_rounded
+                            : Icons.fastfood_rounded,
                       ),
-                    ],
+                    ),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.add, size: 18, color: AppColors.onPrimary),
-                      SizedBox(width: 2),
-                      Text(
-                        'Qo\'shish',
-                        style: TextStyle(
-                          color: AppColors.onPrimary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              QuantityStepper(
-                quantity: qty,
-                onMinus: () => cart.decrement(product.id),
-                onPlus: () => cart.add(restaurant, product),
+                  Positioned(right: 0, bottom: 0, child: action),
+                ],
               ),
+            ),
           ],
         ),
       ),
