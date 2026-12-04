@@ -70,5 +70,5 @@ PIN kod bilan topshirish.
 - **Server hozir ishlamayapti.** Supabase loyihasi to'xtatilgan, shuning
   uchun ilovalar ochiladi, lekin ma'lumot yuklanmaydi. Server qayta yoqilgach,
   ilovani qayta o'rnatish shart emas.
-- beta.2 o'rnatilgan bo'lsa, beta.3 ni ustidan o'rnating: ma'lumotlar
+- Oldingi versiya o'rnatilgan bo'lsa, beta.4 ni ustidan o'rnating: ma'lumotlar
   (savat, sevimlilar) saqlanib qoladi.
