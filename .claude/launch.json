@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "customer-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8088", "--bind", "127.0.0.1", "--directory", "apps/customer/build/web"],
+      "port": 8088
+    },
+    {
+      "name": "figma-screens",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "design/figma/out"],
+      "port": 8765
+    }
+  ]
+}
