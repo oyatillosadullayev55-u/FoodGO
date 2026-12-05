@@ -172,7 +172,8 @@ class DeliveryRepository {
         .from('orders')
         .select('*, restaurants(name,address,lat,lng)')
         .eq('courier_id', uid)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(100);
     return (data as List).map((e) {
       return FoodOrder.fromMap(e as Map<String, dynamic>);
     }).toList();
@@ -190,7 +191,11 @@ class DeliveryRepository {
 
   Stream<List<FoodOrder>> watchAvailableOrders() => liveQuery(
     load: fetchAvailableOrders,
-    changes: () => _client.from('orders').stream(primaryKey: ['id']),
+    // Butun "orders" jadvali emas, faqat olib ketishga tayyorlari kuzatiladi.
+    changes: () => _client
+        .from('orders')
+        .stream(primaryKey: ['id'])
+        .eq('status', OrderStatus.readyForPickup.value),
     poll: const Duration(seconds: 15),
   );
 

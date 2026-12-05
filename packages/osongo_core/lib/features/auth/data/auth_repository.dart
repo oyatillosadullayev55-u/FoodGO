@@ -148,16 +148,14 @@ class AuthRepository {
       );
     }
 
-    Map<String, dynamic>? data;
-    try {
-      data = await _client
-          .from('profiles')
-          .select()
-          .eq('id', uid)
-          .maybeSingle();
-    } catch (_) {
-      // Profil hali yaratilmagan bo'lsa, pastdagi zaxira qiymat ishlatiladi.
-    }
+    // Profil hali yaratilmagan bo'lsa (null), pastdagi zaxira qiymat
+    // ishlatiladi. Tarmoq va boshqa xatolar yutilmaydi: aks holda xodim
+    // "mijoz" deb topilib, "Ruxsat yo'q" ko'radi.
+    final data = await _client
+        .from('profiles')
+        .select()
+        .eq('id', uid)
+        .maybeSingle();
 
     var ownsRestaurant = false;
     if (email != null && email.isNotEmpty) {

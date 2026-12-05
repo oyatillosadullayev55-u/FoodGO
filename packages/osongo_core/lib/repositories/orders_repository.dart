@@ -10,6 +10,9 @@ class OrdersRepository {
 
   final SupabaseClient _client;
 
+  /// Mijoz tarixida ko'rsatiladigan oxirgi buyurtmalar soni.
+  static const _ordersLimit = 50;
+
   /// Narxni server o'zi hisoblaydi. Biz faqat taom id va miqdorini yuboramiz.
   Future<String> createOrder({
     required String restaurantId,
@@ -46,16 +49,17 @@ class OrdersRepository {
     if (uid == null) throw AuthException('Tizimga kirilmagan');
     final data = await _client
         .from('orders')
-        .select('*, restaurants(name,address,lat,lng)')
+        .select(FoodOrder.selectColumns)
         .eq('customer_id', uid)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(_ordersLimit);
     return data.map(FoodOrder.fromMap).toList();
   }
 
   Future<FoodOrder> fetchOrder(String id) async {
     final data = await _client
         .from('orders')
-        .select('*, restaurants(name,address,lat,lng)')
+        .select(FoodOrder.selectColumns)
         .eq('id', id)
         .single();
     return FoodOrder.fromMap(data);
@@ -103,7 +107,9 @@ class OrdersRepository {
       changes: () => _client
           .from('orders')
           .stream(primaryKey: ['id'])
-          .eq('customer_id', uid),
+          .eq('customer_id', uid)
+          .order('created_at')
+          .limit(_ordersLimit),
       poll: const Duration(seconds: 30),
     );
   }

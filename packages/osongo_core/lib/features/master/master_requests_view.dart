@@ -38,37 +38,9 @@ class _MasterRequestsViewState extends ConsumerState<MasterRequestsView> {
   };
 
   Future<int?> _askPrice() {
-    final controller = TextEditingController();
     return showDialog<int>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ish narxi'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(9),
-          ],
-          decoration: const InputDecoration(
-            labelText: "Mijozdan olingan summa (so'm)",
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Bekor qilish'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final price = int.tryParse(controller.text) ?? 0;
-              if (price > 0) Navigator.pop(ctx, price);
-            },
-            child: const Text('Yakunlash'),
-          ),
-        ],
-      ),
+      builder: (_) => const _PriceDialog(),
     );
   }
 
@@ -248,6 +220,57 @@ class _Card extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Ish narxini so'raydigan oyna. Controller oyna yopilganda (animatsiyadan
+/// keyin) o'zi bilan birga dispose qilinadi.
+class _PriceDialog extends StatefulWidget {
+  const _PriceDialog();
+
+  @override
+  State<_PriceDialog> createState() => _PriceDialogState();
+}
+
+class _PriceDialogState extends State<_PriceDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ish narxi'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(9),
+        ],
+        decoration: const InputDecoration(
+          labelText: "Mijozdan olingan summa (so'm)",
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Bekor qilish'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final price = int.tryParse(_controller.text) ?? 0;
+            if (price > 0) Navigator.pop(context, price);
+          },
+          child: const Text('Yakunlash'),
+        ),
+      ],
     );
   }
 }

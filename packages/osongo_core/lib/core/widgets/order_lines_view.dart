@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/customer/orders/orders_providers.dart';
 import '../errors/error_mapper.dart';
+import '../providers/order_lines_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/money.dart';
 

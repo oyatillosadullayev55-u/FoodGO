@@ -102,6 +102,12 @@ class FoodOrder {
   LatLng? get destination =>
       (lat != null && lng != null) ? LatLng(lat!, lng!) : null;
 
+  /// [FoodOrder.fromMap] o'qiydigan ustunlar: ro'yxat so'rovlarida `*` o'rniga.
+  static const selectColumns =
+      'id, status, address_text, phone, note, subtotal, delivery_fee, total, '
+      'created_at, restaurant_id, courier_id, lat, lng, commission_amount, '
+      'restaurants(name,address,lat,lng)';
+
   factory FoodOrder.fromMap(Map<String, dynamic> map) {
     final restaurant = map['restaurants'];
     final r = restaurant is Map<String, dynamic> ? restaurant : null;

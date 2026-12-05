@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -177,7 +178,15 @@ final orderCourierProvider = StreamProvider.autoDispose
       var alive = true;
       ref.onDispose(() => alive = false);
       while (alive) {
-        yield await repo.fetchOrderCourier(orderId);
+        // Bitta tarmoq xatosi kuzatuvni to'xtatmasin: oxirgi joylashuv
+        // ekranda qoladi va keyingi urinish 10 soniyadan keyin bo'ladi.
+        try {
+          final courier = await repo.fetchOrderCourier(orderId);
+          if (!alive) return;
+          yield courier;
+        } catch (e) {
+          debugPrint('Kuryer joylashuvini olishda xato: $e');
+        }
         await Future<void>.delayed(const Duration(seconds: 10));
       }
     });
@@ -243,6 +252,13 @@ class _Favorites extends Notifier<Set<String>> {
     state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_key, state.toList());
+  }
+
+  /// Hisobdan chiqilganda: keyingi foydalanuvchi oldingisining tanlovini ko'rmasin.
+  Future<void> clear() async {
+    state = const {};
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
   }
 }
 

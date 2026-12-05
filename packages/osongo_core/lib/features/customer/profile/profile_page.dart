@@ -13,6 +13,7 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/data/user_profile.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../marketplace/marketplace_providers.dart';
+import '../cart/cart_provider.dart';
 import '../home/home_page.dart' show showFavoritesSheet;
 import '../orders/orders_providers.dart';
 import '../support/feedback_dialogs.dart';
@@ -152,7 +153,15 @@ class ProfilePage extends ConsumerWidget {
                       ),
                     ),
                     onPressed: () async {
+                      // Savat va sevimlilar qurilmada saqlanadi: keyingi
+                      // foydalanuvchi oldingisinikini ko'rmasligi uchun
+                      // tozalanadi. Notifierlar await dan oldin olinadi.
+                      final cart = ref.read(cartProvider.notifier);
+                      final favorites = ref.read(favoritesProvider.notifier);
                       await ref.read(authRepositoryProvider).signOut();
+                      cart.clear();
+                      await favorites.clear();
+                      if (!context.mounted) return;
                       ref.invalidate(profileProvider);
                       if (context.mounted) context.go(AppRoutes.login);
                     },

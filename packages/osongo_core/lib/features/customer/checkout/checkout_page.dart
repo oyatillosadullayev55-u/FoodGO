@@ -106,6 +106,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         if (_note.text.trim().isNotEmpty) _note.text.trim(),
       ].join(' · ');
 
+      // Foydalanuvchi RPC paytida sahifadan chiqib ketsa ham buyurtma
+      // yaratilgach savat tozalanishi shart: aks holda checkout qayta
+      // ochilganda yangi idempotency kaliti bilan takror buyurtma ketadi.
+      // Shu sabab notifier va container await dan oldin olinadi.
+      final cartNotifier = ref.read(cartProvider.notifier);
+      final container = ProviderScope.containerOf(context, listen: false);
       final orderId = await ref
           .read(ordersRepositoryProvider)
           .createOrder(
@@ -118,8 +124,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             lng: _destination!.longitude,
             idempotencyKey: _idempotencyKey,
           );
-      ref.read(cartProvider.notifier).clear();
-      ref.invalidate(ordersProvider);
+      cartNotifier.clear();
+      container.invalidate(ordersProvider);
       if (mounted) context.go(AppRoutes.orderPath(orderId));
     } catch (e) {
       if (mounted) {

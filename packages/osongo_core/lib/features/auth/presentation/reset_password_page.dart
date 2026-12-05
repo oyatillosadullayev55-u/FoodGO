@@ -42,6 +42,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
@@ -68,6 +69,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   /// Havola ochilmagan bo'lsa ham parolni yangilash: emailga kelgan
   /// 6 xonali kod tekshiriladi va yangi parol o'rnatiladi.
   Future<void> _submitCode() async {
+    if (_loading) return;
     if (!_codeFormKey.currentState!.validate()) return;
     setState(() => _loading = true);
     final repo = ref.read(authRepositoryProvider);
