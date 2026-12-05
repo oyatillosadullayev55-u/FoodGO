@@ -1,8 +1,11 @@
 /// Barcha panellar uchun umumiy dizayn bo'laklari.
 library;
 
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme/app_colors.dart';
 import 'content_frame.dart';
@@ -709,43 +712,149 @@ class PillAction extends StatelessWidget {
       ),
     };
     final enabled = onPressed != null && !busy;
-    return Material(
-      color: enabled ? bg : bg.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
+    // Ko'rinishi 40 px, bosish maydoni 48x48.
+    return MinTapTarget(
+      child: Material(
+        color: enabled ? bg : bg.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(999),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 40),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (busy) ...[
-                  SizedBox.square(
-                    dimension: 12,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(999),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (busy) ...[
+                    SizedBox.square(
+                      dimension: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  if (trailingArrow) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
+                  ],
                 ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: fg,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (trailingArrow) ...[
-                  const SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
-                ],
-              ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Kichik ko'rinishdagi tugmaning bosish maydonini kamida 48x48
+/// ([kMinInteractiveDimension]) qiladi, ko'rinishini o'zgartirmaydi.
+///
+/// Bola markazga qo'yiladi; atrofdagi bo'sh joyga bosilsa, eng yaqin
+/// nuqtasiga (bir xil x yoki y bo'yicha) uzatiladi. Shu sabab stepper kabi
+/// bir necha tugmali qatorda ham to'g'ri tugma ishlaydi.
+class MinTapTarget extends SingleChildRenderObjectWidget {
+  const MinTapTarget({
+    super.key,
+    this.minSize = const Size.square(kMinInteractiveDimension),
+    required Widget super.child,
+  });
+
+  final Size minSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMinTapTarget(minSize);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderMinTapTarget).minSize = minSize;
+  }
+}
+
+class _RenderMinTapTarget extends RenderShiftedBox {
+  _RenderMinTapTarget(this._minSize) : super(null);
+
+  Size _minSize;
+  set minSize(Size value) {
+    if (_minSize == value) return;
+    _minSize = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(child?.getMinIntrinsicWidth(height) ?? 0, _minSize.width);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(child?.getMaxIntrinsicWidth(height) ?? 0, _minSize.width);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(child?.getMinIntrinsicHeight(width) ?? 0, _minSize.height);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(child?.getMaxIntrinsicHeight(width) ?? 0, _minSize.height);
+
+  Size _sizeFor(BoxConstraints constraints, Size childSize) =>
+      constraints.constrain(
+        Size(
+          math.max(childSize.width, _minSize.width),
+          math.max(childSize.height, _minSize.height),
+        ),
+      );
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.constrain(_minSize);
+    return _sizeFor(constraints, child.getDryLayout(constraints.loosen()));
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(_minSize);
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    size = _sizeFor(constraints, child.size);
+    (child.parentData! as BoxParentData).offset = Alignment.center.alongOffset(
+      size - child.size as Offset,
+    );
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (super.hitTest(result, position: position)) return true;
+    final child = this.child;
+    if (child == null || !size.contains(position)) return false;
+    final offset = (child.parentData! as BoxParentData).offset;
+    final local = position - offset;
+    // Bola ichidagi eng yaqin nuqta (chegaradan sal ichkarida).
+    final inside = Offset(
+      local.dx.clamp(0.5, math.max(0.5, child.size.width - 0.5)),
+      local.dy.clamp(0.5, math.max(0.5, child.size.height - 0.5)),
+    );
+    return result.addWithRawTransform(
+      transform: MatrixUtils.forceToPoint(inside),
+      position: inside,
+      hitTest: (result, position) => child.hitTest(result, position: inside),
     );
   }
 }

@@ -139,9 +139,18 @@ class ProductTile extends ConsumerWidget {
             ),
             const SizedBox(width: AppSpace.md - 4),
             SizedBox(
-              // Stepper (44x40 tugmalar) rasm kengligidan biroz chiqadi.
+              // Stepper (48x48 bosish maydoni) rasm kengligidan biroz
+              // chiqadi; ko'rinadigan pill rasm ostidan 24 px pastda tugaydi,
+              // qolgan 4 px faqat bosish maydoni.
               width: qty > 0 ? QuantityStepper.width : _imageSize + 6,
-              height: _imageSize + (qty > 0 ? 24 : 8),
+              height:
+                  _imageSize +
+                  (qty > 0
+                      ? 24 +
+                            (QuantityStepper.height -
+                                    QuantityStepper.visualHeight) /
+                                2
+                      : 8),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:osongo_core/core/router/app_router.dart';
 import 'package:osongo_core/core/router/routes_customer.dart';
 import 'package:osongo_core/core/theme/app_theme.dart';
+import 'package:osongo_core/core/widgets/quantity_stepper.dart';
+import 'package:osongo_core/core/widgets/ui.dart' show PillAction;
 import 'package:osongo_core/features/auth/providers/auth_providers.dart';
 import 'package:osongo_core/features/customer/cart/cart_provider.dart';
 import 'package:osongo_core/features/customer/home/home_providers.dart';
@@ -134,7 +136,7 @@ void main() {
     });
   }
 
-  testWidgets("QuantityStepper tugmalari 44x40 va nomlangan", (tester) async {
+  testWidgets("QuantityStepper tugmalari 48x48 va nomlangan", (tester) async {
     await pumpScreen(
       tester,
       size: small,
@@ -146,10 +148,66 @@ void main() {
     final plus = find.bySemanticsLabel("Ko'paytirish");
     expect(minus, findsWidgets);
     expect(plus, findsWidgets);
-    final box = tester.getSize(plus.first);
-    expect(box.width, greaterThanOrEqualTo(44));
-    expect(box.height, greaterThanOrEqualTo(40));
+    expect(tester.getSize(plus.first).width, greaterThanOrEqualTo(48));
+    // Bosish maydoni: stepperning to'liq balandligi.
+    final stepper = find.byType(QuantityStepper).first;
+    expect(tester.getSize(stepper).height, greaterThanOrEqualTo(48));
+    // Ko'rinadigan pilldan tashqaridagi (yuqori chekka) bosish ham ishlaydi.
+    final rect = tester.getRect(stepper);
+    final plusRect = tester.getRect(plus.first);
+    await tester.tapAt(Offset(plusRect.center.dx, rect.top + 1));
+    await settle(tester);
+    expect(
+      find.descendant(of: stepper, matching: find.text('3')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await closeScreen(tester);
+  });
+
+  testWidgets('QuantityStepper ekran o\'quvchi bilan bosiladi', (tester) async {
+    final handle = tester.ensureSemantics();
+    var qty = 2;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(
+            child: StatefulBuilder(
+              builder: (context, setState) => QuantityStepper(
+                quantity: qty,
+                onMinus: () => setState(() => qty--),
+                onPlus: () => setState(() => qty++),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    tester.semantics.tap(find.semantics.byLabel("Ko'paytirish"));
+    await tester.pump();
+    expect(qty, 3);
+    tester.semantics.tap(find.semantics.byLabel('Kamaytirish'));
+    await tester.pump();
+    expect(qty, 2);
+    handle.dispose();
+  });
+
+  testWidgets('PillAction bosish maydoni 48 px dan kam emas', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(child: PillAction('OK', onPressed: () => taps++)),
+        ),
+      ),
+    );
+    final pill = find.byType(PillAction);
+    final size = tester.getSize(pill);
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(size.width, greaterThanOrEqualTo(48));
+    await tester.tapAt(tester.getRect(pill).topCenter + const Offset(0, 1));
+    expect(taps, 1);
   });
 }
