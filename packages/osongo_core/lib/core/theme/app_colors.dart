@@ -10,6 +10,9 @@ class AppColors {
   /// Ikkinchi darajali tugma chegarasi.
   static const primaryBorder = Color(0xFFDDD6FE);
 
+  /// Tungi fonda brend urg'usi (matn, ikonka): [primary] u yerda past kontrastli.
+  static const primaryOnDark = primaryBorder;
+
   /// Indigo: faol tab, kategoriya belgilari, kichik urg'ular.
   static const secondary = Color(0xFF4F46E5);
   static const secondarySoft = Color(0xFFEEF2FF);
@@ -25,6 +28,7 @@ class AppColors {
   static const grey = Color(0xFF64748B); // Ikkinchi darajali matn
   static const greyMuted = Color(0xFF94A3B8); // Faol bo'lmagan ikonka
   static const greyLight = Color(0xFFF1F5F9); // Mayin fon
+  static const chipText = Color(0xFF475569); // Chip matni (yorug' rejim)
   static const borderLight = Color(0xFFE2E8F0); // Chegaralar
   static const cardBorder = Color(0xFFF1F5F9); // Karta chegarasi
   static const field = Color(0xFFF8FAFC); // Kiritish maydoni foni
@@ -44,6 +48,11 @@ class AppColors {
   static const warningText = Color(0xFFB45309);
   static const error = Color(0xFFEF4444);
   static const errorSoft = Color(0xFFFEF2F2);
+  static const errorBorder = Color(0xFFFECACA);
+
+  /// Yalpiz: "bepul yetkazish", reyting kabi ijobiy belgilar.
+  static const mint = Color(0xFF6FFBBE);
+  static const mintText = Color(0xFF005236);
 
   // Tungi rejim
   static const darkBg = Color(0xFF0F0C1D);

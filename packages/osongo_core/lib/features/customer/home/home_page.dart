@@ -140,6 +140,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -160,20 +161,20 @@ class _SectionTitle extends StatelessWidget {
           ),
         ),
         if (action != null && route != null)
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => context.push(route!),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Text(
-                action!,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.secondary,
-                ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: isDark
+                  ? AppColors.primaryOnDark
+                  : AppColors.secondary,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              textStyle: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
+            onPressed: () => context.push(route!),
+            child: Text(action!),
           ),
       ],
     );
@@ -225,30 +226,36 @@ class _BrandBar extends ConsumerWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () => context.go(AppRoutes.customerProfile),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppColors.brandGradient,
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: AppColors.cardShadow,
+            // Ko'rinishi 40x40, bosish maydoni 48x48.
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColors.brandGradient,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: AppColors.cardShadow,
+                  ),
+                  alignment: Alignment.center,
+                  child: initial == null
+                      ? const Icon(
+                          Icons.person_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        )
+                      : Text(
+                          initial,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: initial == null
-                  ? const Icon(
-                      Icons.person_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    )
-                  : Text(
-                      initial,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
             ),
           ),
         ),
@@ -325,9 +332,11 @@ class _TopBar extends ConsumerWidget {
                             : Colors.white,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.location_on_outlined,
-                        color: AppColors.primary,
+                        color: isDark
+                            ? AppColors.primaryOnDark
+                            : AppColors.primary,
                         size: 19,
                       ),
                     ),
@@ -365,8 +374,6 @@ class _TopBar extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        const _RoundChip(child: Text('UZ')),
         const SizedBox(width: 8),
         _RoundChip(
           tooltip: 'Saqlangan',
@@ -409,16 +416,11 @@ class _RoundChip extends StatelessWidget {
           width: 44,
           height: 44,
           child: Center(
-            child: DefaultTextStyle.merge(
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+            child: IconTheme.merge(
+              data: IconThemeData(
+                color: isDark ? AppColors.primaryOnDark : AppColors.primary,
               ),
-              child: IconTheme.merge(
-                data: const IconThemeData(color: AppColors.primary),
-                child: child,
-              ),
+              child: child,
             ),
           ),
         ),
@@ -807,7 +809,7 @@ class _ExploreTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF6FFBBE),
+                color: AppColors.mint,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -815,7 +817,7 @@ class _ExploreTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF005236),
+                  color: AppColors.mintText,
                 ),
               ),
             ),
@@ -1192,8 +1194,8 @@ class _FeaturedRestaurant extends ConsumerWidget {
                         const SizedBox(width: 6),
                         const ImagePill(
                           label: 'Tez yetkazish',
-                          color: Color(0xFF6FFBBE),
-                          textColor: Color(0xFF005236),
+                          color: AppColors.mint,
+                          textColor: AppColors.mintText,
                         ),
                       ],
                     ),

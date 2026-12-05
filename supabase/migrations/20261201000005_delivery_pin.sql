@@ -99,5 +99,5 @@ begin
 end;
 $$;
 
-revoke all on function public.confirm_delivery(uuid, text) from public;
+revoke all on function public.confirm_delivery(uuid, text) from public, anon;
 grant execute on function public.confirm_delivery(uuid, text) to authenticated;

@@ -69,7 +69,7 @@ class DeliveryPage extends ConsumerWidget {
                               Text(
                                 o.restaurantName ?? 'Buyurtma',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                               Text(

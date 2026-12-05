@@ -116,8 +116,8 @@ void main() {
     });
 
     test("kutish vaqti rangi va yozuvi", () {
-      expect(urgencyColor(const Duration(minutes: 3)), AppColors.success);
-      expect(urgencyColor(const Duration(minutes: 4)), AppColors.warning);
+      expect(urgencyColor(const Duration(minutes: 3)), AppColors.successText);
+      expect(urgencyColor(const Duration(minutes: 4)), AppColors.warningText);
       expect(urgencyColor(const Duration(minutes: 10)), AppColors.error);
       expect(waitingText(const Duration(seconds: 20)), 'hozirgina');
       expect(waitingText(const Duration(minutes: 75)), '1 soat oldin');

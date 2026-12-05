@@ -114,7 +114,7 @@ class _WrongAppView extends StatelessWidget {
             const Text(
               'Bu hisob boshqa ilovaga tegishli',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(

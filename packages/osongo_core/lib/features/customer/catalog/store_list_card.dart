@@ -59,28 +59,28 @@ class StoreListCard extends ConsumerWidget {
                       label: store.deliveryTime!,
                     ),
                   ),
+                // Ko'rinishi 40x40 oq doira, bosish maydoni 48x48 (padded).
                 Positioned(
-                  right: AppSpace.sm,
-                  top: AppSpace.sm,
-                  child: Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      tooltip: favorite
-                          ? 'Sevimlidan olish'
-                          : "Sevimliga qo'shish",
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () =>
-                          ref.read(favoritesProvider.notifier).toggle(store.id),
-                      icon: Icon(
-                        favorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 20,
-                        color: favorite
-                            ? AppColors.accentRed
-                            : AppColors.primary,
-                      ),
+                  right: AppSpace.xs,
+                  top: AppSpace.xs,
+                  child: IconButton(
+                    tooltip: favorite
+                        ? 'Sevimlidan olish'
+                        : "Sevimliga qo'shish",
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      minimumSize: const Size.square(40),
+                      fixedSize: const Size.square(40),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                    onPressed: () =>
+                        ref.read(favoritesProvider.notifier).toggle(store.id),
+                    icon: Icon(
+                      favorite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 20,
+                      color: favorite ? AppColors.accentRed : AppColors.primary,
                     ),
                   ),
                 ),

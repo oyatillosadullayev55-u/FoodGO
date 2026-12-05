@@ -95,6 +95,7 @@ class _RestaurantProfilePageState extends ConsumerState<RestaurantProfilePage> {
         }
         final products =
             await ref.read(restaurantProductsProvider(widget.restaurant.id).future);
+        if (!mounted) return;
         if (!products.any((p) => p.isAvailable)) {
           _snack("Faollashtirish uchun kamida bitta sotuvdagi mahsulot qo'shing");
           setState(() => _saving = false);

@@ -31,7 +31,7 @@ class BrandWordmark extends StatelessWidget {
       ),
       style: TextStyle(
         fontSize: size,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w800,
         letterSpacing: -0.5,
       ),
     );

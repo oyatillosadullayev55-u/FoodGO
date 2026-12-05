@@ -121,7 +121,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           item.title,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w900),
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 12),
                         Text(

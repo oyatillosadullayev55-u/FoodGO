@@ -66,7 +66,7 @@ class _DocumentsCardState extends ConsumerState<DocumentsCard> {
               const Expanded(
                 child: Text(
                   'Hujjatlar',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
               ),
               if (_busy)

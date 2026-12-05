@@ -255,3 +255,27 @@ insert into public.subscription_plans (id, title, audience, price, period_days, 
   ('f2000000-0000-4000-8000-000000000002', 'Magazin Pro', 'shop', 299000, 30, 'Ombor va savdo statistikasi'),
   ('f2000000-0000-4000-8000-000000000003', 'Usta Premium', 'master', 99000, 30, 'Qidiruvda yuqorida chiqish')
 on conflict (id) do nothing;
+
+-- ---------- Demo hisoblar (faqat lokal/demo baza uchun) ----------
+-- Migratsiyalar email bo'yicha rol bermaydi. Demo hisoblar avval Auth'da
+-- ro'yxatdan o'tgan bo'lsa, bu yerda ularga rol beriladi. Haqiqiy
+-- (production) bazada seed.sql ni ishga tushirmang.
+-- Admin tayinlash (SQL Editor'da, foydalanuvchi id si bilan):
+--   update public.profiles set role = 'admin' where id = '<user uuid>';
+update public.profiles
+set role = 'restaurant'
+where lower(email) = 'owner.foodgo@example.com' and role = 'customer';
+
+update public.profiles
+set role = 'courier'
+where lower(email) = 'courier.foodgo@example.com' and role = 'customer';
+
+-- Demo restoran egasi "Osh Markazi"ni boshqaradi (egalik owner_id bo'yicha).
+update public.restaurants r
+set owner_id = p.id,
+    owner_email = p.email
+from public.profiles p
+where r.id = 'b0000000-0000-4000-8000-000000000001'
+  and r.owner_id is null
+  and lower(p.email) = 'owner.foodgo@example.com'
+  and p.role = 'restaurant';

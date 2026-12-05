@@ -67,6 +67,7 @@ Future<void> pumpScreen(
   Widget? home,
   List<RouteBase>? routes,
   String? route,
+  ThemeData? theme,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -74,8 +75,7 @@ Future<void> pumpScreen(
 
   // Testda soyalar qora ramka bo'lib chiziladi; skrinshot uchun yoqamiz.
   debugDisableShadows = false;
-  final base = AppTheme.light;
-  final theme = base;
+  theme ??= AppTheme.light;
   final router = routes == null
       ? null
       : GoRouter(initialLocation: route, routes: routes);

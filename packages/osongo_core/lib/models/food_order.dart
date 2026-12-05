@@ -102,6 +102,37 @@ class FoodOrder {
   LatLng? get destination =>
       (lat != null && lng != null) ? LatLng(lat!, lng!) : null;
 
+  /// [FoodOrder.fromMap] o'qiydigan ustunlar: ro'yxat so'rovlarida `*` o'rniga.
+  static const selectColumns =
+      'id, status, address_text, phone, note, subtotal, delivery_fee, total, '
+      'created_at, restaurant_id, courier_id, lat, lng, commission_amount, '
+      'restaurants(name,address,lat,lng)';
+
+  /// Kuryer olmagan buyurtmada mijoz manzili o'rniga ko'rsatiladigan matn.
+  static const hiddenAddress = "Buyurtmani olgach ko'rinadi";
+
+  /// `available_orders()` RPC qatori: mijoz telefoni, manzili va koordinatasi
+  /// server tomonidan qaytarilmaydi, ular kuryer buyurtmani olgach ochiladi.
+  factory FoodOrder.fromAvailableMap(Map<String, dynamic> map) {
+    final total = (map['total'] as num).toInt();
+    final fee = (map['delivery_fee'] as num?)?.toInt() ?? 0;
+    return FoodOrder(
+      id: map['id'] as String,
+      status: OrderStatus.readyForPickup,
+      addressText: hiddenAddress,
+      phone: '',
+      subtotal: total - fee,
+      deliveryFee: fee,
+      total: total,
+      createdAt: DateTime.parse(map['created_at'] as String).toLocal(),
+      restaurantId: map['restaurant_id'] as String?,
+      restaurantName: map['restaurant_name'] as String?,
+      restaurantAddress: map['restaurant_address'] as String?,
+      restaurantLat: (map['restaurant_lat'] as num?)?.toDouble(),
+      restaurantLng: (map['restaurant_lng'] as num?)?.toDouble(),
+    );
+  }
+
   factory FoodOrder.fromMap(Map<String, dynamic> map) {
     final restaurant = map['restaurants'];
     final r = restaurant is Map<String, dynamic> ? restaurant : null;

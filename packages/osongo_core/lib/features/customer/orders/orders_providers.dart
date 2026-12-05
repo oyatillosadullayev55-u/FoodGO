@@ -1,12 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/order_lines_provider.dart';
 import '../../../models/food_order.dart';
-import '../../../repositories/orders_repository.dart';
-import '../../auth/providers/auth_providers.dart';
 
-final ordersRepositoryProvider = Provider<OrdersRepository>(
-  (ref) => OrdersRepository(ref.watch(supabaseProvider)),
-);
+// Mavjud importlar o'zgarmasligi uchun qayta eksport qilinadi.
+export '../../../core/providers/order_lines_provider.dart';
 
 final ordersProvider = StreamProvider.autoDispose<List<FoodOrder>>(
   (ref) => ref.watch(ordersRepositoryProvider).watchOrders(),
@@ -15,11 +13,6 @@ final ordersProvider = StreamProvider.autoDispose<List<FoodOrder>>(
 final orderProvider = FutureProvider.autoDispose.family<FoodOrder, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).fetchOrder(id),
 );
-
-final orderLinesProvider = FutureProvider.autoDispose
-    .family<List<OrderLine>, String>(
-      (ref, id) => ref.watch(ordersRepositoryProvider).fetchLines(id),
-    );
 
 final orderStatusProvider = StreamProvider.autoDispose
     .family<OrderStatus, String>(
