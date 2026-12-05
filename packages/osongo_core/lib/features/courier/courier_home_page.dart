@@ -570,7 +570,14 @@ class _TaskCard extends StatelessWidget {
         ? RouteEstimate.between(me!, r)
         : null;
     final trip = (r != null && c != null) ? RouteEstimate.between(r, c) : null;
-    final route = (toRest != null && trip != null) ? toRest + trip : trip;
+    // available_orders() mijoz manzili va koordinatasini bermaydi: masofa
+    // faqat do'kongacha, manzil buyurtma olingach ochiladi.
+    final hidden = order.addressText == FoodOrder.hiddenAddress;
+    final route = hidden
+        ? toRest
+        : (toRest != null && trip != null)
+        ? toRest + trip
+        : trip;
 
     return SoftCard(
       radius: 14,
@@ -591,10 +598,20 @@ class _TaskCard extends StatelessWidget {
           const SizedBox(height: 2),
           if (order.restaurantAddress != null)
             _InfoLine('Olish: ${order.restaurantAddress}'),
-          _InfoLine('Yetkazish: ${order.addressText}'),
+          if (hidden)
+            _InfoLine(
+              "Manzil buyurtmani olgach ko'rinadi",
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            )
+          else
+            _InfoLine('Yetkazish: ${order.addressText}'),
           if (route != null)
-            _InfoLine('Masofa: ${route.distanceText} · ${route.timeText}'),
-          if (c == null)
+            _InfoLine(
+              hidden
+                  ? "Do'kongacha: ${route.distanceText} · ${route.timeText}"
+                  : 'Masofa: ${route.distanceText} · ${route.timeText}',
+            ),
+          if (c == null && !hidden)
             const _InfoLine(
               'Mijoz joylashuvi xaritada belgilanmagan',
               color: AppColors.error,
@@ -731,7 +748,7 @@ class _ActiveCard extends StatelessWidget {
               'Keyin mijozgacha: ${afterPickup.distanceText} · '
               '~${afterPickup.timeText}',
             ),
-          if (!toRestaurant)
+          if (!toRestaurant && order.phone.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: TextButton.icon(

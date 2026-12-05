@@ -143,10 +143,12 @@ class CartPage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Menyu',
                     style: TextStyle(
-                      color: AppColors.secondary,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.primaryOnDark
+                          : AppColors.secondary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
