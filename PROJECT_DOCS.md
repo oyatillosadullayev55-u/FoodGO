@@ -45,7 +45,7 @@ where email in ('test1@example.com', 'test2@example.com');
 
 -- Or delete all except admin:
 delete from auth.users
-where email <> 'oyatillosadullayev55@gmail.com';
+where email <> 'admin@example.com';
 ```
 
 ### 2. Emergency Password Reset (SQL Editor)
@@ -54,7 +54,7 @@ If you need to instantly set a new password for your admin account:
 update auth.users
 set encrypted_password = crypt('YangiParol-2026!', gen_salt('bf')),
     updated_at = now()
-where email = 'oyatillosadullayev55@gmail.com';
+where email = 'admin@example.com';
 ```
 
 ### 3. Password Recovery Email Template (6-digit OTP)

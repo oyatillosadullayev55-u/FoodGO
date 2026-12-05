@@ -1,8 +1,11 @@
 /// Barcha panellar uchun umumiy dizayn bo'laklari.
 library;
 
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme/app_colors.dart';
 import 'content_frame.dart';
@@ -141,7 +144,7 @@ class SectionHeader extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -395,17 +398,25 @@ class RatingLine extends StatelessWidget {
 }
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(this.label, {super.key, required this.color});
+  const StatusPill(
+    this.label, {
+    super.key,
+    required this.color,
+    this.background,
+  });
 
   final String label;
   final Color color;
+
+  /// Fon rangi; berilmasa [color] ning 13% shaffof varianti.
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
+        color: background ?? color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -461,7 +472,7 @@ class StatTile extends StatelessWidget {
                     value,
                     style: const TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
@@ -693,7 +704,7 @@ class PillAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      PillTone.primary => (AppColors.primaryLight, Colors.white),
+      PillTone.primary => (AppColors.primary, AppColors.onPrimary),
       PillTone.soft => (AppColors.primarySoft, AppColors.primary),
       PillTone.danger => (
         AppColors.error.withValues(alpha: 0.1),
@@ -701,40 +712,149 @@ class PillAction extends StatelessWidget {
       ),
     };
     final enabled = onPressed != null && !busy;
-    return Material(
-      color: enabled ? bg : bg.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
+    // Ko'rinishi 40 px, bosish maydoni 48x48.
+    return MinTapTarget(
+      child: Material(
+        color: enabled ? bg : bg.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (busy) ...[
-                SizedBox.square(
-                  dimension: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(999),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (busy) ...[
+                    SizedBox.square(
+                      dimension: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (trailingArrow) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
+                  ],
+                ],
               ),
-              if (trailingArrow) ...[
-                const SizedBox(width: 4),
-                Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
-              ],
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Kichik ko'rinishdagi tugmaning bosish maydonini kamida 48x48
+/// ([kMinInteractiveDimension]) qiladi, ko'rinishini o'zgartirmaydi.
+///
+/// Bola markazga qo'yiladi; atrofdagi bo'sh joyga bosilsa, eng yaqin
+/// nuqtasiga (bir xil x yoki y bo'yicha) uzatiladi. Shu sabab stepper kabi
+/// bir necha tugmali qatorda ham to'g'ri tugma ishlaydi.
+class MinTapTarget extends SingleChildRenderObjectWidget {
+  const MinTapTarget({
+    super.key,
+    this.minSize = const Size.square(kMinInteractiveDimension),
+    required Widget super.child,
+  });
+
+  final Size minSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMinTapTarget(minSize);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderMinTapTarget).minSize = minSize;
+  }
+}
+
+class _RenderMinTapTarget extends RenderShiftedBox {
+  _RenderMinTapTarget(this._minSize) : super(null);
+
+  Size _minSize;
+  set minSize(Size value) {
+    if (_minSize == value) return;
+    _minSize = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(child?.getMinIntrinsicWidth(height) ?? 0, _minSize.width);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(child?.getMaxIntrinsicWidth(height) ?? 0, _minSize.width);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(child?.getMinIntrinsicHeight(width) ?? 0, _minSize.height);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(child?.getMaxIntrinsicHeight(width) ?? 0, _minSize.height);
+
+  Size _sizeFor(BoxConstraints constraints, Size childSize) =>
+      constraints.constrain(
+        Size(
+          math.max(childSize.width, _minSize.width),
+          math.max(childSize.height, _minSize.height),
+        ),
+      );
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.constrain(_minSize);
+    return _sizeFor(constraints, child.getDryLayout(constraints.loosen()));
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(_minSize);
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    size = _sizeFor(constraints, child.size);
+    (child.parentData! as BoxParentData).offset = Alignment.center.alongOffset(
+      size - child.size as Offset,
+    );
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (super.hitTest(result, position: position)) return true;
+    final child = this.child;
+    if (child == null || !size.contains(position)) return false;
+    final offset = (child.parentData! as BoxParentData).offset;
+    final local = position - offset;
+    // Bola ichidagi eng yaqin nuqta (chegaradan sal ichkarida).
+    final inside = Offset(
+      local.dx.clamp(0.5, math.max(0.5, child.size.width - 0.5)),
+      local.dy.clamp(0.5, math.max(0.5, child.size.height - 0.5)),
+    );
+    return result.addWithRawTransform(
+      transform: MatrixUtils.forceToPoint(inside),
+      position: inside,
+      hitTest: (result, position) => child.hitTest(result, position: inside),
     );
   }
 }
@@ -845,7 +965,7 @@ class MetricCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             ),
           ),
           if (hint != null)
@@ -989,16 +1109,19 @@ class RatingPill extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             rating == 0 ? 'Yangi' : rating.toStringAsFixed(1),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: AppColors.primary,
+              color: isDark ? AppColors.primaryOnDark : AppColors.primary,
             ),
           ),
           if (count > 0)
             Text(
               ' (${compactCount(count)})',
-              style: const TextStyle(fontSize: 11, color: AppColors.grey),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),
@@ -1067,7 +1190,10 @@ class SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = emphasized
         ? const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)
-        : const TextStyle(fontSize: 14, color: AppColors.grey);
+        : TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          );
     return Row(
       children: [
         Expanded(child: Text(label, style: style)),

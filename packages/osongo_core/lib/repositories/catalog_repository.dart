@@ -32,8 +32,9 @@ class CatalogRepository {
     } on PostgrestException catch (e) {
       // Super-app migratsiyasi ishga tushirilmagan bazada `kind` ustuni yo'q:
       // restoranlar avvalgidek ko'rinadi, magazinlar esa hali mavjud emas.
+      // Bunday eski bazada ustun ruxsatlari (06) ham yo'q, shuning uchun `*`.
       if (kind == 'restaurant' && e.code == '42703') {
-        return _fetch(categoryId: categoryId, query: query);
+        return _fetch(categoryId: categoryId, query: query, columns: '*');
       }
       rethrow;
     }
@@ -43,9 +44,16 @@ class CatalogRepository {
     String? categoryId,
     String? query,
     String? kind,
+    String columns = Restaurant.selectColumns,
   }) async {
-    final columns = categoryId == null ? '*' : '*, products!inner(category_id)';
-    var request = _client.from('restaurants').select(columns);
+    // Mehmon `*` bilan o'qiy olmaydi (06-migratsiya): aniq ustunlar.
+    var request = _client
+        .from('restaurants')
+        .select(
+          categoryId == null
+              ? columns
+              : '$columns, products!inner(category_id)',
+        );
 
     if (kind != null) request = request.eq('kind', kind);
 

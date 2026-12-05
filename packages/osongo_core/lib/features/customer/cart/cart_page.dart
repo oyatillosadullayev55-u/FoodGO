@@ -50,11 +50,13 @@ class CartPage extends ConsumerWidget {
     if (cart.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: const Text('Savat')),
-        body: const EmptyView(
+        body: EmptyView(
           icon: Icons.shopping_basket_outlined,
           title: "Savatingiz bo'sh",
           message:
               "Restoran yoki magazindan mahsulot tanlang va buyurtma bering.",
+          actionLabel: "Restoranlarga o'tish",
+          onAction: () => context.go(AppRoutes.restaurants),
         ),
       );
     }
@@ -141,10 +143,12 @@ class CartPage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Menyu',
                     style: TextStyle(
-                      color: AppColors.secondary,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.primaryOnDark
+                          : AppColors.secondary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),

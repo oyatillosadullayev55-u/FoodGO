@@ -25,6 +25,10 @@ class MarketplaceRepository {
     return id;
   }
 
+  /// Mahsulot va uning do'koni: do'kon ustunlari mehmonga ochiqlari bilan.
+  static const _productWithStore =
+      '*, categories(name), restaurants!inner(${Restaurant.selectColumns})';
+
   static String _clean(String? query) =>
       (query ?? '').replaceAll(RegExp(r'[%_,()*]'), ' ').trim();
 
@@ -81,7 +85,7 @@ class MarketplaceRepository {
   Future<List<StoreProduct>> fetchShopProducts({String? categoryId}) async {
     var request = _client
         .from('products')
-        .select('*, categories(name), restaurants!inner(*)')
+        .select(_productWithStore)
         .eq('restaurants.kind', 'shop')
         .eq('is_available', true);
     if (categoryId != null) request = request.eq('category_id', categoryId);
@@ -104,7 +108,7 @@ class MarketplaceRepository {
     if (text.isEmpty) return const [];
     final data = await _client
         .from('products')
-        .select('*, categories(name), restaurants!inner(*)')
+        .select(_productWithStore)
         .eq('is_available', true)
         .ilike('name', '%$text%')
         .order('name', ascending: true)
@@ -123,7 +127,7 @@ class MarketplaceRepository {
   Future<List<Master>> fetchMasters({String? categoryId, String? query}) async {
     var request = _client
         .from('masters')
-        .select('*, categories(name)')
+        .select(Master.selectColumns)
         .eq('is_active', true)
         .eq('verification_status', 'approved');
     if (categoryId != null) request = request.eq('category_id', categoryId);
@@ -145,7 +149,7 @@ class MarketplaceRepository {
       'master.$id',
       () => _client
           .from('masters')
-          .select('*, categories(name)')
+          .select(Master.selectColumns)
           .eq('id', id)
           .single(),
     );
@@ -156,7 +160,7 @@ class MarketplaceRepository {
   Future<Master?> fetchMyMaster() async {
     final data = await _client
         .from('masters')
-        .select('*, categories(name)')
+        .select('user_id, ${Master.selectColumns}')
         .eq('user_id', _uid)
         .maybeSingle();
     return data == null ? null : Master.fromMap(data);
@@ -174,7 +178,7 @@ class MarketplaceRepository {
   Future<List<Review>> fetchMasterReviews(String masterId) async {
     final data = await _client
         .from('reviews')
-        .select()
+        .select(Review.selectColumns)
         .eq('master_id', masterId)
         .order('created_at', ascending: false)
         .limit(50);

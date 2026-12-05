@@ -1,35 +1,40 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-
+/// Bo'sh holat: ikonka, sarlavha, izoh va ixtiyoriy harakat tugmasi.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     super.key,
     required this.icon,
     required this.title,
     this.message,
+    this.actionLabel,
+    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String? message;
 
+  /// Tugma matni; [onAction] bilan birga berilsa tugma ko'rinadi.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: AppColors.grey),
+            Icon(icon, size: 64, color: muted),
             const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
+              style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             if (message != null) ...[
@@ -37,10 +42,14 @@ class EmptyView extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: AppColors.grey),
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
+            ],
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: onAction,
+                child: Text(actionLabel!),
               ),
             ],
           ],

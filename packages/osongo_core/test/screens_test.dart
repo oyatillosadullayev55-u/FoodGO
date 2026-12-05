@@ -173,9 +173,21 @@ void main() {
     restaurantOrdersProvider.overrideWith(
       (ref, id) => Stream.value([
         order('a1b2c3d4', OrderStatus.pending),
-        order('b2c3d4e5', OrderStatus.pending, ago: const Duration(minutes: 12)),
-        order('c3d4e5f6', OrderStatus.preparing, ago: const Duration(minutes: 6)),
-        order('d4e5f6a7', OrderStatus.onTheWay, ago: const Duration(minutes: 25)),
+        order(
+          'b2c3d4e5',
+          OrderStatus.pending,
+          ago: const Duration(minutes: 12),
+        ),
+        order(
+          'c3d4e5f6',
+          OrderStatus.preparing,
+          ago: const Duration(minutes: 6),
+        ),
+        order(
+          'd4e5f6a7',
+          OrderStatus.onTheWay,
+          ago: const Duration(minutes: 25),
+        ),
       ]),
     ),
     restaurantProductsProvider.overrideWith(
@@ -223,7 +235,10 @@ void main() {
     await tester.tap(find.text('Mahsulotlar').last);
     await settle(tester);
     expect(find.text('Omborda: 3 dona'), findsOneWidget);
-    expect(find.text("2 ta mahsulot qoldig'i kam yoki tugagan"), findsOneWidget);
+    expect(
+      find.text("2 ta mahsulot qoldig'i kam yoki tugagan"),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await capture(tester, 'shop_products');
     await closeScreen(tester);
@@ -267,9 +282,8 @@ void main() {
             ]),
           ),
           availableOrdersProvider.overrideWith(
-            (ref) => Stream.value([
-              order('b2c3d4e5', OrderStatus.readyForPickup),
-            ]),
+            (ref) =>
+                Stream.value([order('b2c3d4e5', OrderStatus.readyForPickup)]),
           ),
           courierIncomeProvider.overrideWith(
             (ref) => [order('c3d4e5f6', OrderStatus.delivered)],
@@ -288,6 +302,46 @@ void main() {
       await closeScreen(tester);
     });
   }
+
+  testWidgets("kuryer: bo'sh buyurtmada mijoz manzili va telefoni yashirin", (
+    tester,
+  ) async {
+    final available = FoodOrder.fromAvailableMap({
+      'id': 'f1e2d3c4-0000-4000-8000-000000000000',
+      'total': 86000,
+      'delivery_fee': 10000,
+      'created_at': DateTime.now().toIso8601String(),
+      'restaurant_id': 'r1',
+      'restaurant_name': 'Burger House',
+      'restaurant_address': "Farg'ona, Mustaqillik ko'chasi 7",
+      'restaurant_lat': 40.3870,
+      'restaurant_lng': 71.7860,
+    });
+    await pumpScreen(
+      tester,
+      size: const Size(320, 640),
+      overrides: [
+        ..._common(courierProfile),
+        courierPositionProvider.overrideWith(
+          (ref) => Stream.value(const LatLng(40.3860, 71.7870)),
+        ),
+        courierOrdersProvider.overrideWith((ref) => Stream.value([])),
+        availableOrdersProvider.overrideWith(
+          (ref) => Stream.value([available]),
+        ),
+        courierIncomeProvider.overrideWith((ref) => <FoodOrder>[]),
+      ],
+      home: const CourierHomePage(),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text("Manzil buyurtmani olgach ko'rinadi"), findsOneWidget);
+    expect(find.text('Mijoz joylashuvi xaritada belgilanmagan'), findsNothing);
+    expect(find.textContaining("Do'kongacha:"), findsOneWidget);
+    expect(find.byIcon(Icons.phone_rounded), findsNothing);
+    expect(find.textContaining('+998'), findsNothing);
+    await capture(tester, 'courier_available_hidden');
+    await closeScreen(tester);
+  });
 
   List<Override> adminOverrides() => [
     ..._common(),
@@ -331,8 +385,7 @@ void main() {
           home: AdminHomePage(initial: section),
         );
         expect(tester.takeException(), isNull);
-        if (name == 'desktop' ||
-            section == AdminSection.verification) {
+        if (name == 'desktop' || section == AdminSection.verification) {
           await capture(tester, 'admin_${section.name}_$name');
         }
         await closeScreen(tester);

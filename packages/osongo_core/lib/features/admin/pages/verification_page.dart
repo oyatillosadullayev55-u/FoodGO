@@ -73,43 +73,23 @@ class _PartnerListState extends ConsumerState<_PartnerList> {
   }
 
   Future<void> _commission(DbRow row) async {
-    final controller = TextEditingController(
-      text: row['commission_percent']?.toString() ?? '',
-    );
     // '' — umumiy qoidaga qaytarish, null — bekor qilindi.
     final result = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Alohida komissiya'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-          ],
-          decoration: const InputDecoration(
-            labelText: 'Foiz (0–100)',
-            helperText: "Bo'sh qoldirilsa umumiy qoida ishlaydi",
-          ),
+      builder: (_) => _InputDialog(
+        title: 'Alohida komissiya',
+        confirmLabel: 'Saqlash',
+        initialText: row['commission_percent']?.toString() ?? '',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+        decoration: const InputDecoration(
+          labelText: 'Foiz (0–100)',
+          helperText: "Bo'sh qoldirilsa umumiy qoida ishlaydi",
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Bekor qilish'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final text = controller.text.trim();
-              final value = num.tryParse(text);
-              if (text.isEmpty ||
-                  (value != null && value >= 0 && value <= 100)) {
-                Navigator.pop(ctx, text);
-              }
-            },
-            child: const Text('Saqlash'),
-          ),
-        ],
+        accepts: (text) {
+          final value = num.tryParse(text);
+          return text.isEmpty || (value != null && value >= 0 && value <= 100);
+        },
       ),
     );
     if (result == null || !mounted) return;
@@ -187,7 +167,7 @@ class _PartnerListState extends ConsumerState<_PartnerList> {
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),
                 ),
@@ -256,22 +236,11 @@ class _DocumentList extends ConsumerWidget {
   ) async {
     String? note;
     if (status == 'rejected') {
-      final controller = TextEditingController();
       note = await showDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Rad etish sababi'),
-          content: TextField(controller: controller, autofocus: true),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Bekor qilish'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: const Text('Rad etish'),
-            ),
-          ],
+        builder: (_) => const _InputDialog(
+          title: 'Rad etish sababi',
+          confirmLabel: 'Rad etish',
         ),
       );
       if (note == null || !context.mounted) return;
@@ -393,6 +362,72 @@ class _DocumentList extends ConsumerWidget {
                 },
               ),
       ),
+    );
+  }
+}
+
+/// Bitta matn maydonli oyna: tasdiqlanganda kesilgan matnni qaytaradi.
+/// Controller oyna yopilib, animatsiya tugagach dispose qilinadi.
+class _InputDialog extends StatefulWidget {
+  const _InputDialog({
+    required this.title,
+    required this.confirmLabel,
+    this.initialText = '',
+    this.keyboardType,
+    this.inputFormatters,
+    this.decoration = const InputDecoration(),
+    this.accepts,
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String initialText;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final InputDecoration decoration;
+
+  /// null bo'lsa har qanday matn qabul qilinadi.
+  final bool Function(String text)? accepts;
+
+  @override
+  State<_InputDialog> createState() => _InputDialogState();
+}
+
+class _InputDialogState extends State<_InputDialog> {
+  late final _controller = TextEditingController(text: widget.initialText);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: widget.keyboardType,
+        inputFormatters: widget.inputFormatters,
+        decoration: widget.decoration,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Bekor qilish'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final text = _controller.text.trim();
+            if (widget.accepts?.call(text) ?? true) {
+              Navigator.pop(context, text);
+            }
+          },
+          child: Text(widget.confirmLabel),
+        ),
+      ],
     );
   }
 }

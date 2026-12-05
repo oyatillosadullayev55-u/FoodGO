@@ -233,7 +233,7 @@ class _Heading extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         '$title · $count',
-        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
       ),
     );
   }

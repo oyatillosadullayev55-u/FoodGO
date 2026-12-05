@@ -116,7 +116,7 @@ class _DisputesPageState extends ConsumerState<DisputesPage> {
               Expanded(
                 child: Text(
                   c['subject'] as String,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
               StatusPill(label, color: color),

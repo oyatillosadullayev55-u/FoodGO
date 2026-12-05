@@ -12,7 +12,11 @@ class MenuRepository {
   Future<Restaurant> fetchRestaurant(String id) async {
     final data = await OfflineCache.row(
       'store.$id',
-      () => _client.from('restaurants').select().eq('id', id).single(),
+      () => _client
+          .from('restaurants')
+          .select(Restaurant.selectColumns)
+          .eq('id', id)
+          .single(),
     );
     return Restaurant.fromMap(data);
   }

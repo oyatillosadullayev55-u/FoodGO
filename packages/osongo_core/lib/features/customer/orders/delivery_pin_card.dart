@@ -16,6 +16,7 @@ class DeliveryPinCard extends ConsumerWidget {
     final code = ref.watch(deliveryCodeProvider(orderId)).asData?.value;
     if (code == null) return const SizedBox.shrink();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.primaryOnDark : AppColors.primary;
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
@@ -32,15 +33,11 @@ class DeliveryPinCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
-                Icons.lock_outline_rounded,
-                color: AppColors.primary,
-                size: 20,
-              ),
-              SizedBox(width: 8),
-              Expanded(
+              Icon(Icons.lock_outline_rounded, color: accent, size: 20),
+              const SizedBox(width: 8),
+              const Expanded(
                 child: Text(
                   'Topshirish kodi',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
@@ -69,10 +66,10 @@ class DeliveryPinCard extends ConsumerWidget {
                       ),
                       child: Text(
                         code[i],
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
+                          color: accent,
                         ),
                       ),
                     ),
@@ -82,13 +79,13 @@ class DeliveryPinCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             "Buyurtmani qo'lingizga olganingizdan keyingina kodni kuryerga "
             "ayting. Uni hech kimga oldindan bermang.",
             style: TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: AppColors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],

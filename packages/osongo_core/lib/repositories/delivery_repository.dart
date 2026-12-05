@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/errors/error_mapper.dart';
@@ -14,16 +15,16 @@ class DeliveryRepository {
   final SupabaseClient _client;
 
   String? get _uid => _client.auth.currentUser?.id;
-  String get _email => (_client.auth.currentUser?.email ?? '').toLowerCase();
 
-  /// Joriy foydalanuvchi egasi bo'lgan restoranlar (owner_email bo'yicha).
+  /// Joriy foydalanuvchi egasi bo'lgan restoranlar (faqat owner_id bo'yicha:
+  /// server email bo'yicha egalik bermaydi).
   Future<List<Restaurant>> fetchMyRestaurants() async {
-    final email = _email;
-    if (email.isEmpty) return const [];
+    final uid = _uid;
+    if (uid == null) return const [];
     final data = await _client
         .from('restaurants')
         .select()
-        .eq('owner_email', email)
+        .eq('owner_id', uid)
         .order('name', ascending: true);
     return (data as List).map((e) {
       return Restaurant.fromMap(e as Map<String, dynamic>);
@@ -33,7 +34,7 @@ class DeliveryRepository {
   Future<Restaurant> fetchRestaurant(String id) async {
     final data = await _client
         .from('restaurants')
-        .select()
+        .select(Restaurant.selectColumns)
         .eq('id', id)
         .single();
     return Restaurant.fromMap(data);
@@ -152,17 +153,14 @@ class DeliveryRepository {
 
   String? get currentUserId => _uid;
 
-  /// Kuryerga tayyor, hali biriktirilmagan buyurtmalar.
+  /// Kuryerga tayyor, hali biriktirilmagan buyurtmalar (`available_orders`
+  /// RPC). Mijoz telefoni va manzili claim_order() dan keyingina ko'rinadi.
   Future<List<FoodOrder>> fetchAvailableOrders() async {
-    final data = await _client
-        .from('orders')
-        .select('*, restaurants(name,address,lat,lng)')
-        .eq('status', OrderStatus.readyForPickup.value)
-        .isFilter('courier_id', null)
-        .order('created_at');
-    return (data as List).map((e) {
-      return FoodOrder.fromMap(e as Map<String, dynamic>);
-    }).toList();
+    final data = await _client.rpc('available_orders');
+    return [
+      for (final row in data as List)
+        FoodOrder.fromAvailableMap(Map<String, dynamic>.from(row as Map)),
+    ];
   }
 
   Future<List<FoodOrder>> fetchCourierOrders() async {
@@ -172,7 +170,8 @@ class DeliveryRepository {
         .from('orders')
         .select('*, restaurants(name,address,lat,lng)')
         .eq('courier_id', uid)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(100);
     return (data as List).map((e) {
       return FoodOrder.fromMap(e as Map<String, dynamic>);
     }).toList();
@@ -190,9 +189,24 @@ class DeliveryRepository {
 
   Stream<List<FoodOrder>> watchAvailableOrders() => liveQuery(
     load: fetchAvailableOrders,
-    changes: () => _client.from('orders').stream(primaryKey: ['id']),
-    poll: const Duration(seconds: 15),
+    // Realtime faqat yangilash signali: ro'yxat RPC orqali qayta o'qiladi.
+    // orders_read RLS kuryerga biriktirilmagan buyurtmani ko'rsatmaydi, shu
+    // sabab "orders" o'rniga kuryerlarga umumiy xabar kuzatiladi.
+    changes: courierBroadcasts,
+    // Boshqa kuryer olgan buyurtma xabar bermaydi: poll uni ro'yxatdan oladi.
+    poll: const Duration(seconds: 10),
   );
+
+  /// Barcha kuryerlarga yuboriladigan xabarlar (`audience = 'courier'`).
+  /// Buyurtma ready_for_pickup bo'lganda trigger shunday qator qo'shadi;
+  /// notifications_read RLS uni kuryer roliga ko'rsatadi.
+  @visibleForTesting
+  Stream<Object?> courierBroadcasts() => _client
+      .from('notifications')
+      .stream(primaryKey: ['id'])
+      .eq('audience', 'courier')
+      .order('created_at')
+      .limit(1);
 
   Stream<List<FoodOrder>> watchCourierOrders() {
     final uid = _uid;

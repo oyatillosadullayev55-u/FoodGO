@@ -132,9 +132,19 @@ class _ProductOrdersTab extends ConsumerStatefulWidget {
 class _ProductOrdersTabState extends ConsumerState<_ProductOrdersTab> {
   var _filter = _OrderFilter.all;
   var _query = '';
+  // Ro'yxat dangasa quriladi: qidiruv maydoni ekrandan chiqib qaytsa ham
+  // matn saqlanib qolishi uchun controller holatda turadi.
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   bool _matches(FoodOrder o) {
-    final q = _query.trim().toLowerCase();
+    // Kartadagi "#1000003B" ko'rinishini nusxalab qidirsa ham topilsin.
+    final q = _query.trim().toLowerCase().replaceFirst(RegExp(r'^#'), '');
     if (q.isEmpty) return true;
     return o.id.toLowerCase().contains(q) ||
         (o.restaurantName ?? '').toLowerCase().contains(q);
@@ -168,51 +178,61 @@ class _ProductOrdersTabState extends ConsumerState<_ProductOrdersTab> {
               await ref.read(ordersProvider.future);
             } catch (_) {}
           },
-          child: ListView(
+          child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              TextField(
-                onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(
-                  hintText: "Buyurtma raqami yoki do'kon nomi",
-                  prefixIcon: Icon(Icons.search_rounded),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final f in _OrderFilter.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(
-                            '${f.label} (${list.where(f.test).length})',
-                          ),
-                          selected: _filter == f,
-                          onSelected: (_) => setState(() => _filter = f),
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: _filter == f ? Colors.white : null,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (shown.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Text(
-                    'Bu bo\'limda buyurtma yo\'q',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.grey),
+            itemCount: 1 + (shown.isEmpty ? 1 : shown.length),
+            itemBuilder: (context, index) {
+              if (index > 0) {
+                if (shown.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: Text(
+                      'Bu bo\'limda buyurtma yo\'q',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.grey),
+                    ),
+                  );
+                }
+                return _OrderCard(order: shown[index - 1]);
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _search,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: const InputDecoration(
+                      hintText: "Buyurtma raqami yoki do'kon nomi",
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
                   ),
-                ),
-              for (final o in shown) _OrderCard(order: o),
-            ],
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in _OrderFilter.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(
+                                '${f.label} (${list.where(f.test).length})',
+                              ),
+                              selected: _filter == f,
+                              onSelected: (_) => setState(() => _filter = f),
+                              labelStyle: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: _filter == f ? Colors.white : null,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              );
+            },
           ),
         );
       },

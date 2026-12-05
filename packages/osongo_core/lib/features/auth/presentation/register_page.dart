@@ -47,6 +47,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   String get _emailValue => _email.text.trim();
 
   Future<void> _submit() async {
+    if (_loading) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
@@ -80,8 +81,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     UserProfile profile;
     try {
       profile = await ref.read(authRepositoryProvider).fetchProfile();
-    } catch (_) {
-      profile = const UserProfile(id: '', role: UserRole.customer);
+    } catch (e) {
+      // Tarmoq xatosida rolni "mijoz" deb taxmin qilmaymiz: gate profilni
+      // qayta yuklaydi va xato bo'lsa qayta urinish tugmasini ko'rsatadi.
+      if (!mounted) return;
+      _showMessage(friendlyError(e));
+      context.go(AppRoutes.gate);
+      return;
     }
     if (!mounted) return;
 

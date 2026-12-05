@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:osongo_core/models/food_order.dart';
+import 'package:osongo_core/models/marketplace.dart';
 import 'package:osongo_core/models/restaurant.dart';
 
 Map<String, dynamic> _orderMap({Object? restaurants}) => {
@@ -110,6 +111,61 @@ void main() {
       expect(r.isActive, isTrue);
       expect(r.location, isNull);
       expect(r.rating, 0);
+    });
+  });
+
+  group('Mehmon uchun ustunlar (06-migratsiya)', () {
+    const hidden = [
+      'owner_id',
+      'owner_email',
+      'commission_percent',
+      'user_id',
+      'customer_id',
+      '*',
+    ];
+
+    test("maxfiy ustunlar va '*' so'ralmaydi", () {
+      for (final columns in [
+        Restaurant.selectColumns,
+        Master.selectColumns,
+        Review.selectColumns,
+      ]) {
+        final list = columns.split(RegExp(r'[,()\s]+'));
+        for (final h in hidden) {
+          expect(list, isNot(contains(h)), reason: '$h: $columns');
+        }
+      }
+    });
+
+    test("fromMap o'qiydigan asosiy ustunlar ro'yxatda bor", () {
+      for (final c in ['id', 'name', 'kind', 'verification_status', 'lat']) {
+        expect(Restaurant.selectColumns, contains(c));
+      }
+      expect(Master.selectColumns, contains('categories(name)'));
+    });
+  });
+
+  group('FoodOrder.fromAvailableMap', () {
+    test("available_orders qatori: mijoz ma'lumoti yo'q", () {
+      final o = FoodOrder.fromAvailableMap({
+        'id': 'o1',
+        'restaurant_id': 'r1',
+        'restaurant_name': 'Osh Markazi',
+        'restaurant_address': 'Chilonzor',
+        'restaurant_lat': 41.3,
+        'restaurant_lng': 69.2,
+        'total': 60000,
+        'delivery_fee': 10000.0,
+        'created_at': '2026-11-07T10:00:00Z',
+      });
+      expect(o.status, OrderStatus.readyForPickup);
+      expect(o.restaurantName, 'Osh Markazi');
+      expect(o.restaurantLocation, isNotNull);
+      expect(o.deliveryFee, 10000);
+      expect(o.subtotal, 50000);
+      expect(o.phone, isEmpty);
+      expect(o.addressText, FoodOrder.hiddenAddress);
+      expect(o.destination, isNull);
     });
   });
 }

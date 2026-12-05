@@ -146,6 +146,7 @@ Backend to'liq Supabase'da: alohida server yo'q. Hammasi `supabase/` ichida.
 | `migrations/…03_super_app.sql` | Magazin, usta, xizmat so'rovlari, baho, shikoyat, komissiya, tarif, aksiya, moliya, admin statistikasi |
 | `migrations/…04_notifications_push_storage.sql` | Ilovalar orasidagi xabarlar, push trigger, rasm ombori ruxsatlari |
 | `migrations/…05_delivery_pin.sql` | Buyurtmani mijozning 4 xonali PIN kodi bilan topshirish (`confirm_delivery`) |
+| `migrations/…06_security_hardening.sql` | Xavfsizlik tuzatishlari: egalik faqat `owner_id` bo'yicha, ro'yxatdan o'tgan har kim mijoz, bloklanganlar, holat o'tishlari, bitta komissiya, kuryer uchun `available_orders()` (PII siz), mehmon uchun ustun ruxsatlari. O'zi yetarli: eski 01–05 ustidan ham ishlaydi |
 | `seed.sql` | Demo ma'lumot (ixtiyoriy) |
 | `functions/admin-create-user` | Admin xodim hisobini yaratadi yoki o'chiradi |
 | `functions/send-push` | Xabarni telefonlarga yuboradi (Firebase) |
@@ -170,11 +171,53 @@ bo'yicha tartib bilan, keyin xohlasangiz `seed.sql` ni ishga tushiring.
 - Avval qo'lda sozlangan bazada ham xavfsiz: mavjud jadvallar qayta
   yaratilmaydi, yetishmagan ustunlar qo'shiladi. Baribir **oldin zaxira
   nusxa oling**.
-- `…02_roles_and_orders.sql` dagi admin emailini o'zingiznikiga moslang
-  (fayl ichida bir necha joyda uchraydi).
-- `…02` ni qayta ishga tushirsangiz, keyingi fayllarni ham qayta ishga
-  tushiring (u RLS siyosatlarini qayta yozadi).
+- `…02` ni qayta ishga tushirsangiz, **03–06** ni ham tartib bilan qayta
+  ishga tushiring (u RLS siyosatlari va funksiyalarni qayta yozadi; 06
+  oxirgi, xavfsiz versiyalarni qaytaradi).
+- Migratsiyalar email bo'yicha rol bermaydi: ro'yxatdan o'tgan har kim
+  `customer`. Admin tayinlash (SQL Editor, foydalanuvchi id si bilan):
+
+  ```sql
+  update public.profiles set role = 'admin' where id = '<user uuid>';
+  ```
+
+  Hamkor (do'kon, usta, kuryer) hisoblari admin panelidan
+  (`admin-create-user`) yaratiladi.
 - Yangi do'kon va usta admin tasdiqlamaguncha mijozlarga ko'rinmaydi.
+
+### Production'ga 06 ni chiqarish (chek-list)
+
+1. **Zaxira nusxa oling** (Dashboard → Database → Backups yoki `pg_dump`).
+2. Migratsiyalar qanday qo'llanganini tekshiring: `supabase migration list`
+   (CLI bilan) yoki SQL Editor'da qo'lda ishlatilganmi. CLI bilan bo'lsa,
+   `supabase db push` faqat 06 ni ishga tushiradi — 06 shu uchun o'zi
+   yetarli. Qo'lda bo'lsa, SQL Editor'da faqat 06 ni ishga tushiring.
+3. 06 dan **oldin** audit so'rovlari:
+
+   ```sql
+   -- Mijoz bo'lmagan profillar (email bo'yicha noto'g'ri berilgan rol yo'qmi?)
+   select id, email, role, is_blocked from public.profiles
+   where role <> 'customer' order by role, email;
+   -- owner_id siz, faqat owner_email li do'konlar
+   select id, name, owner_email from public.restaurants
+   where owner_email is not null and owner_id is null;
+   -- Takroriy komissiyalar
+   select order_id, count(*) from public.transactions
+   where kind = 'commission' and status <> 'cancelled'
+   group by order_id having count(*) > 1;
+   ```
+
+4. 06 ni ishga tushiring. `NOTICE: owner_id siz do'konlar ...` xabarida
+   egasiz qolgan do'konlar id si chiqadi — ularga `owner_id` ni qo'lda
+   qo'ying. 06 dan keyin takroriy komissiyalar `cancelled` bo'ladi
+   (o'chirilmaydi); 3-banddagi so'rovlar bilan qayta tekshiring.
+5. **Yangi ilova build'ini 06 bilan birga chiqaring.** Eski build'lar
+   mehmon (anon) sifatida `select *` qiladi va 06 dan keyin
+   "permission denied" oladi.
+6. `supabase functions deploy admin-create-user` (bloklangan admin rad
+   etiladi, hamkor o'chirilganda do'kon uziladi).
+7. Production'da `seed.sql` ni **hech qachon** ishga tushirmang (demo
+   hisoblarga rol beradi).
 
 ### Push xabarlar (ixtiyoriy)
 

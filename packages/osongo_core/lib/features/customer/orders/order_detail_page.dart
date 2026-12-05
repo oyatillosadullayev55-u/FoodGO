@@ -8,6 +8,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/phone.dart';
 import '../../../core/utils/route_estimate.dart';
 import '../../../core/widgets/app_map.dart';
+import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/content_frame.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/ui.dart';
@@ -107,7 +108,7 @@ class OrderDetailPage extends ConsumerWidget {
                             child: Text(
                               o.restaurantName ?? "Do'kon",
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -121,13 +122,11 @@ class OrderDetailPage extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      lines.when(
-                        loading: () => const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: CircularProgressIndicator(),
-                        ),
-                        error: (e, _) => Text(friendlyError(e)),
-                        data: (list) => Column(
+                      AsyncValueView(
+                        value: lines,
+                        onRetry: () =>
+                            ref.invalidate(orderLinesProvider(orderId)),
+                        builder: (list) => Column(
                           children: [
                             for (final l in list)
                               _PriceRow(
@@ -286,7 +285,7 @@ class _StatusCard extends StatelessWidget {
                     Text(
                       status.headline,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         fontSize: 16,
                       ),
                     ),
@@ -408,7 +407,7 @@ class TrackingSteps extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: i == step
-                            ? FontWeight.w900
+                            ? FontWeight.w800
                             : FontWeight.w600,
                         color: i <= step ? null : AppColors.grey,
                       ),
@@ -433,7 +432,7 @@ class _PriceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(
-      fontWeight: bold ? FontWeight.w900 : FontWeight.w600,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
       fontSize: bold ? 16 : 13.5,
     );
     return Padding(

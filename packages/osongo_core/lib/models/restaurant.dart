@@ -78,6 +78,14 @@ class Restaurant {
     return h * 60 + m;
   }
 
+  /// Mehmon (anon) ham o'qiy oladigan ustunlar: katalog so'rovlarida `*`
+  /// o'rniga. owner_id, owner_email va commission_percent bu yerda yo'q:
+  /// ular anon uchun yopiq (06-migratsiya), faqat hamkor/admin so'raydi.
+  static const selectColumns =
+      'id, name, rating, description, image_url, address, open_time, '
+      'close_time, lat, lng, is_active, kind, delivery_time, rating_count, '
+      'verification_status';
+
   factory Restaurant.fromMap(Map<String, dynamic> map) {
     return Restaurant(
       id: map['id'] as String,

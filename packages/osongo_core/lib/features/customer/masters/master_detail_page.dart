@@ -115,7 +115,7 @@ class MasterDetailPage extends ConsumerWidget {
                             m.fullName,
                             style: const TextStyle(
                               fontSize: 19,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           if (m.specialty != null)
@@ -299,7 +299,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                 '${widget.master.fullName}ni chaqirish',
                 style: const TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 14),

@@ -44,6 +44,9 @@ class AppTheme {
       secondary: AppColors.secondary,
       surface: AppColors.darkSurface,
       onSurface: Colors.white,
+      onSurfaceVariant: AppColors.greyMuted,
+      outline: AppColors.darkSurfaceElevated,
+      outlineVariant: AppColors.darkSurfaceElevated,
       error: AppColors.error,
     ),
     scaffoldBg: AppColors.darkBg,
@@ -179,7 +182,7 @@ class AppTheme {
         labelStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: FontWeight.w600,
-          color: isDark ? Colors.white : const Color(0xFF475569),
+          color: isDark ? Colors.white : AppColors.chipText,
         ),
       ),
       switchTheme: SwitchThemeData(
