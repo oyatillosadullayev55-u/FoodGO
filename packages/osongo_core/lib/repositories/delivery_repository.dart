@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/errors/error_mapper.dart';
@@ -189,13 +190,23 @@ class DeliveryRepository {
   Stream<List<FoodOrder>> watchAvailableOrders() => liveQuery(
     load: fetchAvailableOrders,
     // Realtime faqat yangilash signali: ro'yxat RPC orqali qayta o'qiladi.
-    // Butun "orders" jadvali emas, faqat olib ketishga tayyorlari kuzatiladi.
-    changes: () => _client
-        .from('orders')
-        .stream(primaryKey: ['id'])
-        .eq('status', OrderStatus.readyForPickup.value),
-    poll: const Duration(seconds: 15),
+    // orders_read RLS kuryerga biriktirilmagan buyurtmani ko'rsatmaydi, shu
+    // sabab "orders" o'rniga kuryerlarga umumiy xabar kuzatiladi.
+    changes: courierBroadcasts,
+    // Boshqa kuryer olgan buyurtma xabar bermaydi: poll uni ro'yxatdan oladi.
+    poll: const Duration(seconds: 10),
   );
+
+  /// Barcha kuryerlarga yuboriladigan xabarlar (`audience = 'courier'`).
+  /// Buyurtma ready_for_pickup bo'lganda trigger shunday qator qo'shadi;
+  /// notifications_read RLS uni kuryer roliga ko'rsatadi.
+  @visibleForTesting
+  Stream<Object?> courierBroadcasts() => _client
+      .from('notifications')
+      .stream(primaryKey: ['id'])
+      .eq('audience', 'courier')
+      .order('created_at')
+      .limit(1);
 
   Stream<List<FoodOrder>> watchCourierOrders() {
     final uid = _uid;

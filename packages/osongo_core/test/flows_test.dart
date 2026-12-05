@@ -232,6 +232,24 @@ class _FakeDelivery extends DeliveryRepository {
   Future<List<Product>> fetchProducts(String restaurantId) async => products;
 }
 
+/// available_orders RPC va kuryer xabarlari oqimini almashtiradi.
+class _SignalDelivery extends DeliveryRepository {
+  _SignalDelivery(super.client);
+
+  final signals = StreamController<Object?>.broadcast();
+  var rpcCalls = 0;
+  List<FoodOrder> next = const [];
+
+  @override
+  Future<List<FoodOrder>> fetchAvailableOrders() async {
+    rpcCalls++;
+    return next;
+  }
+
+  @override
+  Stream<Object?> courierBroadcasts() => signals.stream;
+}
+
 class _FakeMarketplace implements MarketplaceRepository {
   final shared = <LatLng>[];
 
@@ -850,6 +868,64 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Faol yetkazma'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
+
+  test('kuryer: courier xabari available_orders ni qayta o\'qitadi', () async {
+    final repo = _SignalDelivery(_offlineClient());
+    final emitted = <List<FoodOrder>>[];
+    final sub = repo.watchAvailableOrders().listen(emitted.add);
+    await pumpEventQueue();
+    expect(repo.rpcCalls, 1);
+    expect(emitted.single, isEmpty);
+
+    // Trigger: buyurtma ready_for_pickup -> notifications (audience=courier).
+    repo.next = [_order(_orderId, OrderStatus.readyForPickup)];
+    repo.signals.add({'audience': 'courier'});
+    await pumpEventQueue();
+    expect(repo.rpcCalls, 2);
+    expect(emitted.last.single.id, _orderId);
+
+    await sub.cancel();
+    await repo.signals.close();
+  });
+
+  testWidgets("kuryer: olish rad etilsa ro'yxat darhol yangilanadi", (
+    tester,
+  ) async {
+    final repo = _FakeDelivery(_offlineClient())
+      ..error = const PostgrestException(
+        message: 'Buyurtma allaqachon boshqa kuryerga biriktirilgan',
+        code: 'P0001',
+      );
+    var loads = 0;
+    await pumpScreen(
+      tester,
+      overrides: [
+        ..._common(client: _offlineClient(), user: courierProfile),
+        deliveryRepositoryProvider.overrideWithValue(repo),
+        marketplaceRepositoryProvider.overrideWithValue(_FakeMarketplace()),
+        courierPositionProvider.overrideWith(
+          (ref) => Stream.value(const LatLng(40.3860, 71.7870)),
+        ),
+        courierOrdersProvider.overrideWith((ref) => Stream.value([])),
+        // Birinchi o'qish: buyurtma bor; qayta o'qishda uni boshqa kuryer olgan.
+        availableOrdersProvider.overrideWith((ref) {
+          loads++;
+          return Stream.value(
+            loads == 1 ? [_order(_orderId, OrderStatus.readyForPickup)] : [],
+          );
+        }),
+        courierIncomeProvider.overrideWith((ref) => <FoodOrder>[]),
+      ],
+      home: const CourierHomePage(),
+    );
+    expect(find.text('Qabul qilish'), findsOneWidget);
+    await tester.tap(find.text('Qabul qilish'));
+    await settle(tester);
+    expect(loads, greaterThanOrEqualTo(2));
+    expect(find.text('Qabul qilish'), findsNothing);
     expect(tester.takeException(), isNull);
     await closeScreen(tester);
   });

@@ -31,8 +31,10 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: me } = await admin
-      .from("profiles").select("role").eq("id", u.user.id).maybeSingle();
-    if (me?.role !== "admin") return json({ error: "Faqat admin uchun" }, 403);
+      .from("profiles").select("role, is_blocked").eq("id", u.user.id).maybeSingle();
+    // Bloklangan admin ham rad etiladi (is_blocked aniq false bo'lishi shart).
+    if (!me || me.role !== "admin" || me.is_blocked !== false)
+      return json({ error: "Faqat admin uchun" }, 403);
 
     const b = await req.json();
 
@@ -100,10 +102,14 @@ Deno.serve(async (req) => {
       if (de) return json({ error: "Do'konni uzib bo'lmadi" }, 400);
       const email = String(t.email ?? "").trim();
       if (email) {
-        // ilike: katta-kichik harf farqsiz; % _ \ belgilari aynan solishtiriladi.
-        const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
+        // Faqat egasi yo'q (owner_id null) do'konlar: boshqa hamkorga
+        // biriktirilgan do'kon tegilmaydi. ilike: katta-kichik harf farqsiz;
+        // % _ \ va PostgREST'ning * (= %) belgilari aynan solishtiriladi.
+        const pattern = email.replace(/[\\%_*]/g, (c) => `\\${c}`);
         const { error: ee } = await admin
-          .from("restaurants").update(detach).ilike("owner_email", pattern);
+          .from("restaurants").update(detach)
+          .is("owner_id", null)
+          .ilike("owner_email", pattern);
         if (ee) return json({ error: "Do'konni uzib bo'lmadi" }, 400);
       }
       if (t.role === "master") {
