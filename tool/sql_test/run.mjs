@@ -84,8 +84,10 @@ await test("bo'sh bazada migratsiyalar va demo ma'lumot, qayta ishga tushirish",
   assert.deepEqual(n, { stores: 8, products: 38, masters: 3 });
 });
 
-// Test uchun rollar
+// Test uchun rollar (migratsiyalar email bo'yicha rol bermaydi).
 await db.exec(`
+  update public.profiles set role = 'admin' where id = '${ids.admin}';
+  update public.profiles set role = 'courier' where id = '${ids.courier}';
   update public.profiles set role = 'shop' where id = '${ids.owner}';
   update public.profiles set role = 'master' where id = '${ids.master}';
   update public.profiles set full_name = 'Azizbek', phone = '+998901234567' where id = '${ids.courier}';
@@ -114,7 +116,7 @@ await test('begona foydalanuvchi do\'konni o\'zgartira olmaydi', async () => {
     await db.exec('reset role');
     await db.exec(sql(script));
     await as(null);
-    await untouched("update public.restaurants set name = 'buzildi' where owner_email is null");
+    await fails("update public.restaurants set name = 'buzildi'", [], /permission denied/);
     await as('customer');
     await untouched("update public.restaurants set name = 'buzildi'");
   }
@@ -468,6 +470,204 @@ await test("push sozlanmagan bo'lsa xabar baribir yoziladi", async () => {
   await as('admin');
   await db.query("insert into public.notifications (title, body, audience) values ('Sinov', 'x', 'all')");
   assert.equal((await rows("select 1 from public.notifications where title = 'Sinov'")).length, 1);
+});
+
+// ---------- Xavfsizlik auditi (06-migratsiya) ----------
+const SECURITY = migrations.find((m) => m.includes('_security_hardening'));
+async function addUser(key, id, email) {
+  await db.exec('reset role');
+  ids[key] = id;
+  emails[key] = email;
+  await db.query('insert into auth.users (id, email) values ($1, $2)', [id, email]);
+}
+/** Do'kon tayyorlagan, kuryerga hali berilmagan buyurtma. */
+async function readyOrder() {
+  const id = await placeOrder(1);
+  await as('owner');
+  for (const s of ['accepted', 'preparing', 'ready_for_pickup']) {
+    await db.query('select public.set_order_status($1, $2)', [id, s]);
+  }
+  return id;
+}
+
+await test("o'chirilgan hamkor shu email bilan qayta ro'yxatdan o'tsa do'kon unga o'tmaydi", async () => {
+  const STORE = 'b2000000-0000-4000-8000-000000000001';
+  await addUser('expartner', '10000000-0000-4000-8000-000000000007', 'ex.partner@example.com');
+  await db.query("update public.profiles set role = 'restaurant' where id = $1", [ids.expartner]);
+  await db.query(
+    `insert into public.restaurants (id, name, owner_id, owner_email, is_active, verification_status)
+     values ($1, 'Eski do''kon', $2, $3, false, 'approved')`,
+    [STORE, ids.expartner, emails.expartner]);
+  await as('expartner');
+  assert.equal((await one('select public.owns_restaurant($1) o', [STORE])).o, true);
+
+  // Eski admin-create-user kabi: hisob o'chiriladi, owner_email qolib ketadi.
+  await db.exec('reset role');
+  await db.query('delete from auth.users where id = $1', [ids.expartner]);
+  await addUser('expartner', '10000000-0000-4000-8000-000000000008', 'Ex.Partner@example.com');
+  assert.equal((await one('select role from public.profiles where id = $1', [ids.expartner])).role, 'customer');
+  // Migratsiyalar qayta ishga tushsa ham (owner_id backfill) do'kon berilmaydi.
+  await db.exec(sql(ROLES));
+  await db.exec(sql(SUPER_APP));
+  await db.exec(sql(SECURITY));
+  assert.equal((await one('select owner_id from public.restaurants where id = $1', [STORE])).owner_id, null);
+
+  await as('expartner');
+  assert.equal((await one('select public.owns_restaurant($1) o', [STORE])).o, false);
+  assert.equal((await rows('select 1 from public.restaurants where id = $1', [STORE])).length, 0);
+  await untouched("update public.restaurants set is_active = true where id = $1", [STORE]);
+  await fails("insert into public.products (restaurant_id, name, price) values ($1, 'x', 1000)", [STORE], /row-level security/);
+});
+
+await test("owner_id backfill faqat hamkor roliga va bitta mos emailga", async () => {
+  const A = 'b2000000-0000-4000-8000-000000000002';
+  const B = 'b2000000-0000-4000-8000-000000000003';
+  await addUser('partner2', '10000000-0000-4000-8000-000000000009', 'partner2@example.com');
+  await db.query("update public.profiles set role = 'shop' where id = $1", [ids.partner2]);
+  await db.query(
+    `insert into public.restaurants (id, name, owner_email) values
+     ($1, 'Hamkor', 'PARTNER2@example.com'), ($2, 'Mijozniki', $3)`,
+    [A, B, emails.customer]);
+  await db.exec(sql(SECURITY));
+  const r = await rows('select id, owner_id from public.restaurants where id in ($1, $2) order by id', [A, B]);
+  assert.deepEqual(r.map((x) => x.owner_id), [ids.partner2, null]);
+});
+
+await test("yangi ro'yxatdan o'tgan admin@... email ham faqat mijoz", async () => {
+  await addUser('fakeadmin', '10000000-0000-4000-8000-00000000000a', 'Admin@FoodGo.uz');
+  assert.equal((await one('select role from public.profiles where id = $1', [ids.fakeadmin])).role, 'customer');
+  await as('fakeadmin');
+  assert.equal((await one('select public.is_admin() a')).a, false);
+  await fails('select public.admin_analytics()', [], /admin/);
+});
+
+await test("do'kon buyurtmani orqaga qaytara olmaydi va kuryer olgach bekor qila olmaydi", async () => {
+  const fresh = await placeOrder(1);
+  await as('owner');
+  await fails("select public.set_order_status($1, 'ready_for_pickup')", [fresh], /o'tkaza olmaydi/);
+  await fails("select public.set_order_status($1, 'cancelled')", [fresh], /o'tkaza olmaydi/);
+  await db.query("select public.set_order_status($1, 'rejected')", [fresh]);
+
+  const id = await readyOrder();
+  await as('courier');
+  await db.query('select public.claim_order($1)', [id]);
+  await as('owner');
+  await fails("select public.set_order_status($1, 'cancelled')", [id], /o'tkaza olmaydi/);
+  await as('courier');
+  await db.query("select public.set_order_status($1, 'picked_up')", [id]);
+  await fails("select public.set_order_status($1, 'courier_assigned')", [id], /o'tkaza olmaydi/);
+  await as('owner');
+  await fails("select public.set_order_status($1, 'ready_for_pickup')", [id], /o'tkaza olmaydi/);
+  await fails("select public.set_order_status($1, 'cancelled')", [id], /o'tkaza olmaydi/);
+  await db.exec('reset role');
+  assert.equal((await one('select status from public.orders where id = $1', [id])).status, 'picked_up');
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test('admin ikki marta "yetkazildi" qilsa ham bitta komissiya', async () => {
+  const id = await readyOrder();
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'delivered')", [id]);
+  await fails("select public.set_order_status($1, 'delivered')", [id], /Yakunlangan/);
+  await fails("select public.set_order_status($1, 'cancelled')", [id], /Yakunlangan/);
+  // RPC ni chetlab o'tgan (SQL Editor) qayta yopish ham ikkinchi komissiya yozmaydi.
+  await db.exec('reset role');
+  await db.query("update public.orders set status = 'on_the_way' where id = $1", [id]);
+  await db.query("update public.orders set status = 'delivered' where id = $1", [id]);
+  const n = await one("select count(*)::int n from public.transactions where kind = 'commission' and order_id = $1", [id]);
+  assert.equal(n.n, 1);
+});
+
+await test('anon buyurtma RPC larini chaqira olmaydi', async () => {
+  const fns = [
+    'public.set_order_status(uuid, text)',
+    'public.claim_order(uuid)',
+    'public.confirm_delivery(uuid, text)',
+    'public.available_orders()',
+  ];
+  for (const f of fns) {
+    const r = await one(
+      "select has_function_privilege('anon', $1, 'execute') anon, has_function_privilege('authenticated', $1, 'execute') auth",
+      [f]);
+    assert.deepEqual(r, { anon: false, auth: true }, f);
+  }
+  await as(null);
+  await fails("select public.set_order_status($1, 'cancelled')", [delivered], /permission denied/);
+  await fails('select public.claim_order($1)', [delivered], /permission denied/);
+  await fails("select public.confirm_delivery($1, '0000')", [delivered], /permission denied/);
+});
+
+await test('bloklangan kuryer buyurtma ola olmaydi, bloklangan egasi do\'konni boshqara olmaydi', async () => {
+  const id = await readyOrder();
+  await as('admin');
+  await db.query('update public.profiles set is_blocked = true where id in ($1, $2)', [ids.courier, ids.owner]);
+  try {
+    await as('courier');
+    await fails('select public.claim_order($1)', [id], /Faqat kuryer/);
+    await fails('select * from public.available_orders()', [], /Faqat kuryer/);
+    await fails('insert into public.courier_locations (courier_id, lat, lng) values ($1, 1, 1) on conflict (courier_id) do update set lat = 1',
+      [ids.courier], /row-level security/);
+    await as('owner');
+    assert.equal((await one('select public.owns_restaurant($1) o', [SHOP])).o, false);
+    await untouched("update public.restaurants set description = 'x' where id = $1", [SHOP]);
+  } finally {
+    await as('admin');
+    await db.query('update public.profiles set is_blocked = false where id in ($1, $2)', [ids.courier, ids.owner]);
+  }
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test("kuryer bo'sh buyurtmalarni shaxsiy ma'lumotsiz ko'radi", async () => {
+  const id = await readyOrder();
+  await as('courier');
+  const list = await rows('select * from public.available_orders()');
+  const row = list.find((r) => r.id === id);
+  assert.ok(row, 'buyurtma ro\'yxatda');
+  assert.equal(row.restaurant_name, 'TechnoMart');
+  assert.equal(row.total, 1990000 + 10000);
+  for (const k of ['phone', 'address_text', 'lat', 'lng', 'customer_id', 'note']) {
+    assert.ok(!(k in row), k);
+  }
+  await as('customer');
+  await fails('select * from public.available_orders()', [], /Faqat kuryer/);
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test("mehmon egasi, komissiya va mijoz id sini o'qiy olmaydi", async () => {
+  await as(null);
+  for (const q of [
+    'select owner_email from public.restaurants',
+    'select owner_id from public.restaurants',
+    'select commission_percent from public.restaurants',
+    'select * from public.restaurants',
+    'select user_id from public.masters',
+    'select commission_percent from public.masters',
+    'select customer_id from public.reviews',
+  ]) {
+    await fails(q, [], /permission denied/);
+  }
+  const ok = await rows(`select id, name, rating, description, image_url, address, open_time, close_time,
+    lat, lng, is_active, kind, delivery_time, rating_count, verification_status from public.restaurants`);
+  assert.ok(ok.length >= 8);
+  assert.ok((await rows('select id, full_name, category_id, rating from public.masters')).length >= 1);
+  assert.ok((await rows('select rating, comment, customer_name, created_at from public.reviews')).length >= 1);
+  // Kirgan foydalanuvchi uchun hozircha o'zgarmagan (ilova owner_email bo'yicha filtrlaydi).
+  await as('customer');
+  assert.ok((await rows('select * from public.restaurants')).length >= 8);
+});
+
+await test("kuryer joylashuvi: vaqtni server qo'yadi, koordinata chegarada", async () => {
+  await as('courier');
+  await db.query(
+    "insert into public.courier_locations (courier_id, lat, lng, updated_at) values ($1, 40.1, 71.1, '2000-01-01') on conflict (courier_id) do update set lat = excluded.lat, lng = excluded.lng, updated_at = excluded.updated_at",
+    [ids.courier]);
+  const r = await one('select updated_at > now() - interval \'1 minute\' fresh from public.courier_locations where courier_id = $1', [ids.courier]);
+  assert.equal(r.fresh, true);
+  await fails('update public.courier_locations set lat = 120 where courier_id = $1', [ids.courier], /check constraint/);
+  await fails('update public.courier_locations set lng = -200 where courier_id = $1', [ids.courier], /check constraint/);
 });
 
 console.log(`\n${passed} ta SQL testi o'tdi${process.exitCode ? ', xatolar bor' : ''}.`);

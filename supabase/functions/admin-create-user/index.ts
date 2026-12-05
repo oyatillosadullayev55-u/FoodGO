@@ -87,12 +87,25 @@ Deno.serve(async (req) => {
     if (b.action === "remove") {
       const id = String(b.user_id ?? "");
       if (!id || id === u.user.id) return json({ error: "Bu hisobni o'chirib bo'lmaydi" }, 400);
-      const { data: t } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
+      const { data: t } = await admin
+        .from("profiles").select("role, email").eq("id", id).maybeSingle();
       if (!t || !STAFF.includes(t.role))
         return json({ error: "Faqat xodim hisobini chiqarish mumkin" }, 400);
 
-      // Do'kon va usta profili yashiriladi (buyurtma tarixi saqlansin)
-      await admin.from("restaurants").update({ is_active: false }).eq("owner_id", id);
+      // Do'kon yashiriladi va egasidan uziladi (buyurtma tarixi saqlansin).
+      // owner_email ham tozalanadi: shu email bilan qayta ro'yxatdan o'tgan
+      // odam do'konga hech qanday bog'lanmasin.
+      const detach = { is_active: false, owner_id: null, owner_email: null };
+      const { error: de } = await admin.from("restaurants").update(detach).eq("owner_id", id);
+      if (de) return json({ error: "Do'konni uzib bo'lmadi" }, 400);
+      const email = String(t.email ?? "").trim();
+      if (email) {
+        // ilike: katta-kichik harf farqsiz; % _ \ belgilari aynan solishtiriladi.
+        const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
+        const { error: ee } = await admin
+          .from("restaurants").update(detach).ilike("owner_email", pattern);
+        if (ee) return json({ error: "Do'konni uzib bo'lmadi" }, 400);
+      }
       if (t.role === "master") {
         await admin.from("masters").update({ is_active: false }).eq("user_id", id);
       }

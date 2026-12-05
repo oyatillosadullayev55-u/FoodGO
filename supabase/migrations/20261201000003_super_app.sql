@@ -282,6 +282,10 @@ as $$
   select exists (
     select 1 from public.masters m
     where m.id = p_master_id and m.user_id = auth.uid()
+  )
+  and not exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.is_blocked
   );
 $$;
 
@@ -436,8 +440,11 @@ begin
 
     new.commission_amount := round(coalesce(new.subtotal, 0) * coalesce(v_percent, 0) / 100);
     if new.commission_amount > 0 then
+      -- Bitta buyurtmaga bitta komissiya: 06-migratsiyadagi
+      -- transactions_order_commission_uidx noyob indeksi bilan.
       insert into public.transactions (kind, amount, user_id, order_id, note)
-      values ('commission', new.commission_amount, v_owner, new.id, 'Buyurtma komissiyasi');
+      values ('commission', new.commission_amount, v_owner, new.id, 'Buyurtma komissiyasi')
+      on conflict do nothing;
     end if;
   end if;
 
@@ -930,7 +937,7 @@ create policy masters_read on public.masters for select
 
 drop policy if exists masters_owner_update on public.masters;
 create policy masters_owner_update on public.masters for update
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (public.is_my_master(id)) with check (public.is_my_master(id));
 
 -- Buyurtma yaratish va holat o'zgarishi faqat RPC orqali.
 drop policy if exists service_requests_read on public.service_requests;
@@ -993,20 +1000,19 @@ create policy courier_location_own on public.courier_locations for all
   with check (courier_id = auth.uid() and public.is_courier());
 
 -- Do'konlar: mijoz faqat tasdiqlangan va faolini ko'radi.
--- Egalik faqat aniq email yoki owner_id mosligi bilan aniqlanadi.
+-- Egalik faqat owner_id bilan aniqlanadi (email bo'yicha huquq berilmaydi).
 drop policy if exists restaurants_read on public.restaurants;
 create policy restaurants_read on public.restaurants for select
   using (
     (is_active and verification_status = 'approved')
     or public.is_admin()
     or owner_id = auth.uid()
-    or lower(owner_email) = lower(auth.jwt() ->> 'email')
   );
 
 drop policy if exists restaurants_owner_update on public.restaurants;
 create policy restaurants_owner_update on public.restaurants for update
-  using (owner_id = auth.uid() or lower(owner_email) = lower(auth.jwt() ->> 'email'))
-  with check (owner_id = auth.uid() or lower(owner_email) = lower(auth.jwt() ->> 'email'));
+  using (public.owns_restaurant(id))
+  with check (public.owns_restaurant(id));
 
 drop policy if exists products_read on public.products;
 create policy products_read on public.products for select
