@@ -157,17 +157,16 @@ class AuthRepository {
         .eq('id', uid)
         .maybeSingle();
 
+    // Egalik faqat owner_id bo'yicha (server ham email bo'yicha huquq bermaydi).
     var ownsRestaurant = false;
-    if (email != null && email.isNotEmpty) {
-      try {
-        final rows = await _client
-            .from('restaurants')
-            .select('id')
-            .eq('owner_email', email)
-            .limit(1);
-        ownsRestaurant = rows.isNotEmpty;
-      } catch (_) {}
-    }
+    try {
+      final rows = await _client
+          .from('restaurants')
+          .select('id')
+          .eq('owner_id', uid)
+          .limit(1);
+      ownsRestaurant = rows.isNotEmpty;
+    } catch (_) {}
 
     return UserProfile(
       id: uid,

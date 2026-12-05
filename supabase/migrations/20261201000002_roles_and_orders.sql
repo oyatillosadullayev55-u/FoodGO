@@ -224,18 +224,15 @@ create policy products_write on public.products
 
 -- ---------- 9. Siyosatlar: orders va order_items ----------
 -- Mijoz o'z buyurtmasini, restoran o'z buyurtmalarini,
--- kuryer tayyor (yoki o'ziga biriktirilgan) buyurtmalarni ko'radi.
+-- kuryer faqat o'ziga biriktirilgan buyurtmani ko'radi. Bo'sh (tayyor,
+-- kuryersiz) buyurtmalar ro'yxati faqat public.available_orders() orqali
+-- (mijoz telefoni, manzili va koordinatasisiz) beriladi.
 create policy orders_read on public.orders
   for select using (
     customer_id = auth.uid()
     or public.is_admin()
     or public.owns_restaurant(restaurant_id)
     or courier_id = auth.uid()
-    or (
-      public.is_courier()
-      and status = 'ready_for_pickup'
-      and courier_id is null
-    )
   );
 
 create policy orders_admin_delete on public.orders

@@ -107,6 +107,12 @@ class Master {
   final bool isActive;
   final String verificationStatus;
 
+  /// Mehmon ham o'qiy oladigan ustunlar (user_id va commission_percent
+  /// anon uchun yopiq). O'z profilini o'qishda user_id alohida qo'shiladi.
+  static const selectColumns =
+      'id, full_name, category_id, phone, photo_url, about, price_from, eta, '
+      'rating, rating_count, is_active, verification_status, categories(name)';
+
   factory Master.fromMap(Map<String, dynamic> m) => Master(
     id: m['id'] as String,
     fullName: m['full_name'] as String,
@@ -229,6 +235,9 @@ class Review {
   final DateTime createdAt;
   final String? customerName;
   final String? comment;
+
+  /// [Review.fromMap] o'qiydigan ustunlar (customer_id anon uchun yopiq).
+  static const selectColumns = 'rating, comment, customer_name, created_at';
 
   factory Review.fromMap(Map<String, dynamic> m) => Review(
     rating: _int(m['rating']) ?? 0,

@@ -14,16 +14,16 @@ class DeliveryRepository {
   final SupabaseClient _client;
 
   String? get _uid => _client.auth.currentUser?.id;
-  String get _email => (_client.auth.currentUser?.email ?? '').toLowerCase();
 
-  /// Joriy foydalanuvchi egasi bo'lgan restoranlar (owner_email bo'yicha).
+  /// Joriy foydalanuvchi egasi bo'lgan restoranlar (faqat owner_id bo'yicha:
+  /// server email bo'yicha egalik bermaydi).
   Future<List<Restaurant>> fetchMyRestaurants() async {
-    final email = _email;
-    if (email.isEmpty) return const [];
+    final uid = _uid;
+    if (uid == null) return const [];
     final data = await _client
         .from('restaurants')
         .select()
-        .eq('owner_email', email)
+        .eq('owner_id', uid)
         .order('name', ascending: true);
     return (data as List).map((e) {
       return Restaurant.fromMap(e as Map<String, dynamic>);
@@ -152,17 +152,14 @@ class DeliveryRepository {
 
   String? get currentUserId => _uid;
 
-  /// Kuryerga tayyor, hali biriktirilmagan buyurtmalar.
+  /// Kuryerga tayyor, hali biriktirilmagan buyurtmalar (`available_orders`
+  /// RPC). Mijoz telefoni va manzili claim_order() dan keyingina ko'rinadi.
   Future<List<FoodOrder>> fetchAvailableOrders() async {
-    final data = await _client
-        .from('orders')
-        .select('*, restaurants(name,address,lat,lng)')
-        .eq('status', OrderStatus.readyForPickup.value)
-        .isFilter('courier_id', null)
-        .order('created_at');
-    return (data as List).map((e) {
-      return FoodOrder.fromMap(e as Map<String, dynamic>);
-    }).toList();
+    final data = await _client.rpc('available_orders');
+    return [
+      for (final row in data as List)
+        FoodOrder.fromAvailableMap(Map<String, dynamic>.from(row as Map)),
+    ];
   }
 
   Future<List<FoodOrder>> fetchCourierOrders() async {
@@ -191,6 +188,7 @@ class DeliveryRepository {
 
   Stream<List<FoodOrder>> watchAvailableOrders() => liveQuery(
     load: fetchAvailableOrders,
+    // Realtime faqat yangilash signali: ro'yxat RPC orqali qayta o'qiladi.
     // Butun "orders" jadvali emas, faqat olib ketishga tayyorlari kuzatiladi.
     changes: () => _client
         .from('orders')

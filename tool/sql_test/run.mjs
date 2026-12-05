@@ -636,6 +636,25 @@ await test("kuryer bo'sh buyurtmalarni shaxsiy ma'lumotsiz ko'radi", async () =>
   await db.query("select public.set_order_status($1, 'cancelled')", [id]);
 });
 
+await test("kuryer bo'sh buyurtma PII sini to'g'ridan-to'g'ri o'qiy olmaydi, claim_order dan keyin o'qiydi", async () => {
+  const id = await readyOrder();
+  await as('courier');
+  assert.equal((await rows('select phone, address_text, lat, lng from public.orders where id = $1', [id])).length, 0);
+  assert.equal((await rows(
+    "select id from public.orders where status = 'ready_for_pickup' and courier_id is null")).length, 0);
+  const row = (await rows('select * from public.available_orders()')).find((r) => r.id === id);
+  assert.ok(row, 'available_orders() da bor');
+  for (const k of ['phone', 'address_text', 'lat', 'lng']) assert.ok(!(k in row), k);
+  await db.query('select public.claim_order($1)', [id]);
+  const mine = await one('select phone, address_text, courier_id, status from public.orders where id = $1', [id]);
+  assert.ok(mine, "claim_order dan keyin ko'rinadi");
+  assert.equal(mine.courier_id, ids.courier);
+  assert.equal(mine.status, 'courier_assigned');
+  assert.ok(mine.phone && mine.address_text, 'telefon va manzil');
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
 await test("mehmon egasi, komissiya va mijoz id sini o'qiy olmaydi", async () => {
   await as(null);
   for (const q of [
