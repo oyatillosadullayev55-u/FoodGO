@@ -689,5 +689,146 @@ await test("kuryer joylashuvi: vaqtni server qo'yadi, koordinata chegarada", asy
   await fails('update public.courier_locations set lng = -200 where courier_id = $1', [ids.courier], /check constraint/);
 });
 
+// ---------- 06: qo'shimcha salbiy holatlar (QA) ----------
+// Osh Markazi seed'da demo egaga tegishli; Burger House hech kimniki emas.
+const BURGER = 'b0000000-0000-4000-8000-000000000002';
+const RUSTAM = 'e1000000-0000-4000-8000-000000000002';
+
+await test("hamkor boshqa do'konni va uning mahsulotlarini o'zgartira olmaydi", async () => {
+  await as('owner');
+  for (const q of [
+    "update public.restaurants set name = 'buzildi', commission_percent = 0 where id = $1",
+    'update public.products set price = 1 where restaurant_id = $1',
+    'delete from public.products where restaurant_id = $1',
+  ]) {
+    assert.equal((await db.query(q, [BURGER])).affectedRows, 0, q);
+  }
+  await fails("insert into public.products (restaurant_id, name, price) values ($1, 'x', 1000)", [BURGER], /row-level security/);
+  await fails("insert into public.restaurants (name, owner_id) values ('Mening yangi do''konim', $1)", [ids.owner], /row-level security/);
+  await db.exec('reset role');
+  const r = await one('select name, commission_percent from public.restaurants where id = $1', [BURGER]);
+  assert.equal(r.name, 'Burger House');
+  assert.equal(r.commission_percent, null);
+});
+
+await test("kirgan begona foydalanuvchi do'kon komissiyasi va tasdig'ini o'zgartira olmaydi", async () => {
+  for (const who of ['customer', 'courier', 'master']) {
+    await as(who);
+    await untouched(
+      "update public.restaurants set commission_percent = 0, verification_status = 'approved', owner_id = $2 where id = $1",
+      [SHOP, ids[who]]);
+  }
+  await db.exec('reset role');
+  assert.equal((await one('select owner_id from public.restaurants where id = $1', [SHOP])).owner_id, ids.owner);
+});
+
+await test("hamkor o'z do'konining egasi va emailini boshqaga o'tkaza olmaydi", async () => {
+  await as('owner');
+  await db.query(
+    "update public.restaurants set owner_id = $2, owner_email = 'hijack@example.com', description = 'Yangi tavsif' where id = $1",
+    [SHOP, ids.other]);
+  await db.exec('reset role');
+  const r = await one('select owner_id, owner_email, description from public.restaurants where id = $1', [SHOP]);
+  assert.equal(r.owner_id, ids.owner);
+  assert.equal(r.owner_email, emails.owner);
+  assert.equal(r.description, 'Yangi tavsif', "ruxsat etilgan ustun o'zgaradi");
+});
+
+await test("usta o'z komissiyasi, tasdig'i, reytingi va user_id sini o'zgartira olmaydi", async () => {
+  await as('admin');
+  await db.query("update public.masters set commission_percent = 15, verification_status = 'pending' where id = $1", [ALI]);
+  try {
+    await as('master');
+    await db.query(
+      `update public.masters set commission_percent = 0, verification_status = 'approved',
+         rating = 1, rating_count = 999, user_id = $2, about = 'Yangilandi' where id = $1`,
+      [ALI, ids.other]);
+    await db.exec('reset role');
+    const m = await one(
+      'select commission_percent::float c, verification_status v, rating_count n, user_id u, about from public.masters where id = $1',
+      [ALI]);
+    assert.deepEqual(m, { c: 15, v: 'pending', n: 1, u: ids.master, about: 'Yangilandi' });
+    await as('master');
+    await untouched("update public.masters set about = 'buzildi', commission_percent = 0 where id = $1", [RUSTAM]);
+  } finally {
+    await as('admin');
+    await db.query("update public.masters set commission_percent = null, verification_status = 'approved' where id = $1", [ALI]);
+  }
+});
+
+await test("begona hamkor, mijoz va boshqa foydalanuvchi buyurtma holatini o'zgartira olmaydi", async () => {
+  const id = await placeOrder(1);
+  await as('partner2');
+  await fails("select public.set_order_status($1, 'accepted')", [id], /Ruxsat/);
+  // Oldingi testda bloklangan: bu yerda oddiy begona foydalanuvchi kerak.
+  await db.exec('reset role');
+  await db.query('update public.profiles set is_blocked = false where id = $1', [ids.other]);
+  await as('other');
+  await fails("select public.set_order_status($1, 'cancelled')", [id], /Ruxsat/);
+  await as('courier');
+  await fails("select public.set_order_status($1, 'picked_up')", [id], /Ruxsat/);
+  await as('customer');
+  await fails("select public.set_order_status($1, 'accepted')", [id], /Mijoz faqat bekor/);
+  await db.exec('reset role');
+  assert.equal((await one('select status from public.orders where id = $1', [id])).status, 'pending');
+  await as('customer');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test("ikkinchi kuryer olingan buyurtmani ola olmaydi, ko'rmaydi va holatini o'zgartira olmaydi", async () => {
+  await addUser('courier2', '10000000-0000-4000-8000-00000000000b', 'courier2@example.com');
+  await db.query("update public.profiles set role = 'courier' where id = $1", [ids.courier2]);
+  const id = await readyOrder();
+  await as('courier');
+  await db.query('select public.claim_order($1)', [id]);
+  await as('courier2');
+  await fails('select public.claim_order($1)', [id], /hali tayyor emas|allaqachon/);
+  assert.equal((await rows('select 1 from public.orders where id = $1', [id])).length, 0);
+  assert.ok(!(await rows('select id from public.available_orders()')).some((r) => r.id === id));
+  await fails("select public.set_order_status($1, 'picked_up')", [id], /Ruxsat/);
+  await as('admin');
+  await db.query("select public.set_order_status($1, 'cancelled')", [id]);
+});
+
+await test("mehmon buyurtma, profil va moliyaviy jadvallardan hech narsa o'qimaydi va yozmaydi", async () => {
+  await as(null);
+  for (const t of ['orders', 'order_items', 'profiles', 'transactions', 'device_tokens',
+    'order_delivery_codes', 'courier_locations', 'service_requests', 'complaints',
+    'partner_documents', 'subscriptions']) {
+    let n = 0;
+    try {
+      n = (await rows(`select 1 from public.${t}`)).length;
+    } catch (e) {
+      assert.match(e.message, /permission denied/, t);
+    }
+    assert.equal(n, 0, t);
+  }
+  await fails("insert into public.restaurants (name) values ('anon')", [], /permission denied|row-level/);
+  await fails("update public.masters set about = 'anon'", [], /permission denied/);
+  await fails("insert into public.reviews (rating) values (5)", [], /permission denied|row-level/);
+});
+
+await test("ilovadagi selectColumns ro'yxatlari 06 ruxsatlari bilan ishlaydi", async () => {
+  const dart = (f) => readFileSync(new URL(`../../packages/osongo_core/lib/models/${f}`, import.meta.url), 'utf8');
+  /** `static const selectColumns = '...' '...';` → ustunlar (embed'larsiz). */
+  const columnsOf = (src) => [...src.matchAll(/static const selectColumns =\s*((?:'[^']*'\s*)+);/g)]
+    .map((m) => [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]).join(''))
+    .map((list) => list.replace(/\w+(![\w]+)?\([^)]*\)/g, '').split(',').map((c) => c.trim()).filter(Boolean));
+  const [restaurantCols] = columnsOf(dart('restaurant.dart'));
+  const [masterCols, reviewCols] = columnsOf(dart('marketplace.dart'));
+  const [orderCols] = columnsOf(dart('food_order.dart'));
+  assert.ok(restaurantCols.includes('verification_status') && masterCols.includes('full_name'));
+  assert.ok(reviewCols.includes('customer_name') && orderCols.includes('commission_amount'));
+
+  await as(null);
+  assert.ok((await rows(`select ${restaurantCols.join(', ')} from public.restaurants`)).length >= 8);
+  assert.ok((await rows(`select ${masterCols.join(', ')} from public.masters`)).length >= 1);
+  assert.ok((await rows(`select ${reviewCols.join(', ')} from public.reviews`)).length >= 1);
+  await as('customer');
+  assert.ok((await rows(`select ${orderCols.join(', ')} from public.orders`)).length >= 1);
+  await as('courier');
+  assert.ok((await rows(`select ${orderCols.join(', ')} from public.orders`)).length >= 1);
+});
+
 console.log(`\n${passed} ta SQL testi o'tdi${process.exitCode ? ', xatolar bor' : ''}.`);
 await db.close();

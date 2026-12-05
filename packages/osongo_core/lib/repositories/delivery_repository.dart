@@ -33,7 +33,7 @@ class DeliveryRepository {
   Future<Restaurant> fetchRestaurant(String id) async {
     final data = await _client
         .from('restaurants')
-        .select()
+        .select(Restaurant.selectColumns)
         .eq('id', id)
         .single();
     return Restaurant.fromMap(data);

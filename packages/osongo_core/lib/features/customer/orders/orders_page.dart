@@ -143,7 +143,8 @@ class _ProductOrdersTabState extends ConsumerState<_ProductOrdersTab> {
   }
 
   bool _matches(FoodOrder o) {
-    final q = _query.trim().toLowerCase();
+    // Kartadagi "#1000003B" ko'rinishini nusxalab qidirsa ham topilsin.
+    final q = _query.trim().toLowerCase().replaceFirst(RegExp(r'^#'), '');
     if (q.isEmpty) return true;
     return o.id.toLowerCase().contains(q) ||
         (o.restaurantName ?? '').toLowerCase().contains(q);
