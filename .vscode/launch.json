@@ -1,0 +1,95 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Mijoz · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/customer",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Restoran · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/restaurant",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Magazin · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/shop",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Usta · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/master",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Kuryer · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/courier",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Super Admin · Chrome",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "cwd": "apps/admin",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Mijoz · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/customer",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Restoran · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/restaurant",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Magazin · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/shop",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Usta · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/master",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Kuryer · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/courier",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Super Admin · Android",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/admin",
+      "program": "lib/main.dart"
+    }
+  ]
+}

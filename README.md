@@ -1,287 +1,349 @@
-# FoodGo — Taom yetkazib berish tizimi (4 rol)
+# OsonGo — barchasi bir ilovada
 
-FoodGo — Flutter + Supabase asosida qurilgan taom yetkazib berish platformasi.
-Tizimda to'rt rol bor: **Admin**, **Restoran egasi**, **Kuryer** va **Mijoz**.
-Rollar serverda (`profiles.role`) saqlanadi; mijoz ilovadan rol tanlab
-admin bo'lib kira olmaydi. Admin paneli faqat SQL skriptda ko'rsatilgan
-admin emailiga ega hisob uchun ochiladi.
+> 📱 **Ilovani o'rnatish va foydalanish:** [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [APK yuklab olish](docs/YUKLAB_OLISH.md) · [dizayn](docs/DIZAYN.md) · [Figma](https://www.figma.com/design/doP5ImwkCqzK6Q0YoCvEE2)
 
-## Rollar va imkoniyatlar
+Ovqat, ustalar, magazinlar va yetkazib berish ekotizimi.
+**Flutter + Riverpod + GoRouter + Supabase.** Oltita alohida ilova; hammasi
+bitta Supabase bazasi orqali bir-biri bilan ishlaydi.
 
-| Rol | Panel manzili | Asosiy imkoniyatlar |
+| Ilova | Kim uchun | Papka | Android ID |
+|---|---|---|---|
+| **OsonGo** | Mijozlar | `apps/customer` | `uz.osongo.app` |
+| **OsonGo Restoran** | Restoran egalari | `apps/restaurant` | `uz.osongo.restaurant` |
+| **OsonGo Magazin** | Magazin egalari | `apps/shop` | `uz.osongo.shop` |
+| **OsonGo Usta** | Ustalar | `apps/master` | `uz.osongo.master` |
+| **OsonGo Kuryer** | Kuryerlar | `apps/courier` | `uz.osongo.courier` |
+| **OsonGo Admin** | Super Admin | `apps/admin` | `uz.osongo.admin` |
+
+**Ilovalar qanday bog'langan:** mijoz buyurtma beradi → restoran yoki magazin
+uni qabul qilib tayyorlaydi → kuryer olib ketib yetkazadi → mijoz holatni
+jonli kuzatadi. Mijoz ustani chaqiradi → usta so'rovni bajaradi. Admin
+hammasini tasdiqlaydi va kuzatadi. Ma'lumot almashuvi Supabase orqali
+(Realtime va RPC), har kim faqat o'ziga ruxsat etilganini ko'radi (RLS).
+
+Hisob qaysi ilovaga tegishli bo'lsa, faqat o'sha ilovaga kiradi; boshqasiga
+kirsa, qaysi ilovani o'rnatish kerakligi aytiladi.
+
+| Bosh sahifa | Restoranlar | Ustalar | Magazinlar | Kuzatuv |
+|---|---|---|---|---|
+| ![Bosh sahifa](docs/screenshots/customer_home.png) | ![Restoranlar](docs/screenshots/customer_restaurants.png) | ![Ustalar](docs/screenshots/customer_masters.png) | ![Magazinlar](docs/screenshots/customer_shops.png) | ![Kuzatuv](docs/screenshots/customer_tracking.png) |
+
+| Restoran: buyurtmalar taxtasi | Super Admin: statistika |
+|---|---|
+| ![Buyurtmalar taxtasi](docs/screenshots/restaurant_orders_desktop.png) | ![Statistika](docs/screenshots/admin_dashboard_desktop.png) |
+
+> Skrinshotlar testlarda **namunaviy ma'lumot** bilan chizilgan (xarita
+> kafellari testda yuklanmaydi). `assets/images/` dagi rasmlar dizayn
+> maketidan kesib olingan vaqtinchalik namunalar — ishga chiqarishdan oldin
+> sifatli rasmlarga almashtiring.
+
+## Mundarija
+
+- [Imkoniyatlar](#imkoniyatlar)
+- [Tez boshlash](#tez-boshlash)
+- [Ma'lumotlar bazasi](#malumotlar-bazasi)
+- [Testlar](#testlar)
+- [Arxitektura](#arxitektura)
+- [Xavfsizlik](#xavfsizlik)
+- [Hali qilinmagan](#hali-qilinmagan)
+
+## Imkoniyatlar
+
+### Mijoz (`apps/customer`)
+
+- Restoranlar va taomlar, magazinlar va mahsulotlar, bitta savat va buyurtma.
+- Ustalar: yo'nalish bo'yicha tanlash, qo'ng'iroq, uyga chaqirish.
+- Yetkazib berishni kuzatish: bosqichlar, kuryer joylashuvi va telefoni.
+- Mahsulot va xizmat buyurtmalari tarixi, baholash, shikoyat.
+- Xabarlar, hudud tanlash, sevimli do'konlar.
+
+### Hamkorlar (`apps/restaurant`, `apps/shop`, `apps/master`, `apps/courier`)
+
+| Rol | Panel | Imkoniyatlar |
 |---|---|---|
-| Admin | `/admin` | Restoran qo'shish/tahrirlash/o'chirish, xaritada joylashuv belgilash, egasi emailini biriktirish, foydalanuvchi rollarini boshqarish, barcha buyurtmalar va statistika |
-| Restoran egasi | `/restaurant` | O'z restorani menyusi (qo'shish/tahrirlash/o'chirish), o'z buyurtmalarini qabul qilish va holatini yangilash |
-| Kuryer | `/courier` | Tayyor buyurtmalarni olish, "olib ketdim" → "yo'lda" → "yetkazildi" bosqichlari, xaritada manzillar |
-| Mijoz | `/customer/home` | Restoranlar katalogi, qidiruv, savat, manzilni xaritada belgilash, buyurtma berish, holatni kuzatish |
+| Restoran egasi | `/restaurant` | Buyurtmalar taxtasi (qabul / rad / tayyorlanmoqda / kuryerga tayyor), menyu va narxlar, kunlik va oylik daromad, tarix |
+| Magazin egasi | `/restaurant` | Yuqoridagilar + **ombor qoldig'i** va kam qoldiq ogohlantirishi |
+| Usta | `/master` | Yangi so'rovlar, mijoz manzili, ish holati, narx, daromad, baholar |
+| Kuryer | `/courier` | Yangi vazifalar, xarita va manzil, holatlar, daromad, joylashuvni ulashish |
 
-Buyurtma holatlari zanjiri:
+Har bir hamkor tekshiruv uchun hujjat yuklaydi va admin xabarlarini oladi.
 
-```
-pending → accepted → preparing → ready_for_pickup
-        → courier_assigned → picked_up → on_the_way → delivered
-```
+### Super Admin (`apps/admin`)
 
-Bekor qilish: mijoz faqat `pending`/`accepted` bosqichida, restoran esa
-yakunlanmagan buyurtmani `rejected`/`cancelled` qilishi mumkin.
+| Modul | Vazifasi |
+|---|---|
+| Statistika | Savdo, komissiya, buyurtmalar, kunlik diagramma, eng yaxshi do'konlar |
+| Buyurtmalar | Barcha buyurtma va xizmat so'rovlari, bekor qilish |
+| Foydalanuvchilar | Qidirish, rol berish, bloklash |
+| Xodimlar | Restoran, magazin, usta va kuryer hisobini yaratish / chiqarish |
+| Tasdiqlash | Do'kon va ustalarni tasdiqlash, hujjatlar, alohida komissiya |
+| Servislar | Bosh sahifa bo'limlarini yaratish, tahrirlash, o'chirish |
+| Kategoriyalar | Kategoriya va subkategoriya |
+| Komissiyalar | Har bir servis uchun foiz |
+| Tariflar / Obunalar | Hamkor tariflari va biriktirish |
+| Aksiyalar | Reklama kampaniyalari va chegirma bannerlari |
+| Xabarnomalar | Rol bo'yicha yoki hammaga xabar |
+| Hududlar | Viloyat, shahar, tuman |
+| Moliya | Komissiya, to'lov, qaytarish qaydlari |
+| Nizolar | Shikoyatni ko'rib chiqish va qaror |
+| Firibgarlik | Qoidaga asoslangan shubhali holatlar |
 
-## Birinchi ishga tushirish (majburiy qadam)
+## Tez boshlash
 
-### 1. Supabase SQL skriptlarini ishga tushirish
-
-Supabase Dashboard → **SQL Editor** → **New query**.
-
-1. `supabase/seed_demo.sql` — demo restoranlar, kategoriyalar va taomlar
-   (ixtiyoriy, lekin sinash uchun tavsiya etiladi).
-2. `supabase/roles_setup.sql` — **majburiy**: rollar, RLS siyosatlari,
-   `set_order_status` va `claim_order` funksiyalari, demo egaliklar.
-
-Tartib muhim: avval `seed_demo.sql`, keyin `roles_setup.sql`.
-
-`roles_setup.sql` boshidagi admin emailini o'zingizga moslang:
-
-```sql
-when lower(u.email) in ('oyatillosadullayev55@gmail.com', 'admin@foodgo.uz') then 'admin'
-```
-
-Bu satr faylning ikki joyida uchraydi (profil yaratish triggeri va demo
-rollarni biriktirish). Agar boshqa email bilan admin bo'lmoqchi bo'lsangiz,
-ikkalasini ham o'zgartiring va skriptni qayta ishga tushiring.
-
-Tekshirish:
-
-```sql
-select id, email, role from public.profiles order by role, email;
-select name, owner_email, is_active, lat, lng from public.restaurants;
-```
-
-### 2. Ilovani ishga tushirish
+Kerak: Flutter (stable, Dart ≥ 3.13), VS Code + Flutter kengaytmasi yoki
+Android Studio, Supabase loyihasi.
 
 ```bash
-flutter pub get
-
-flutter run -d chrome \
-  --dart-define=SUPABASE_URL="https://<project-ref>.supabase.co" \
-  --dart-define=SUPABASE_ANON_KEY="<anon-key>"
+git clone https://github.com/oyatillosadullayev55-u/FoodGO.git
+cd FoodGO
+flutter pub get        # barcha ilovalar uchun bir marta (pub workspace)
 ```
 
-Android qurilmada:
+### VS Code
+
+Papkani oching, **Run and Debug** (`Ctrl+Shift+D`) bo'limida konfiguratsiyani
+tanlang: har bir ilova uchun *Chrome* va *Android* varianti bor
+(masalan, *Kuryer · Android*). Test va tahlil: **Terminal → Run Task**.
+
+### Terminal
 
 ```bash
-flutter run \
-  --dart-define=SUPABASE_URL="https://<project-ref>.supabase.co" \
-  --dart-define=SUPABASE_ANON_KEY="<anon-key>"
+cd apps/customer          # yoki restaurant, shop, master, courier, admin
+flutter run               # ulangan telefon yoki emulyator
+flutter run -d chrome     # veb
 ```
 
-### 3. Admin sifatida kirish
+APK (kichik, protsessor bo'yicha bo'lingan):
 
-1. `/login` sahifasiga o'ting.
-2. SQL skriptda admin qilib belgilangan email va parol bilan kiring.
-3. Tizim profildagi rolni o'qib, avtomatik `/admin` paneliga yo'naltiradi.
-4. Boshqa foydalanuvchi `/admin` manzilini ochsa, "Ruxsat yo'q" ekrani
-   chiqadi — bu RLS va rol himoyasi bilan ham tekshiriladi.
+```bash
+cd apps/courier
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+```
 
-## Admin: yangi restoran qo'shish
+Zamonaviy telefonlar uchun `app-arm64-v8a-release.apk`, eski telefonlar uchun
+`app-armeabi-v7a-release.apk`. Imzo kaliti barcha ilovalar uchun bitta: repo
+ildizidagi `key.properties` (gitga kirmaydi); bo'lmasa debug kalit ishlatiladi.
 
-1. **Admin panel → Restoranlar → Restoran qo'shish**.
-2. Nom, tavsif, manzil va egasi emailini kiriting.
-3. Xaritani bosib restoranning aniq nuqtasini belgilang
-   (koordinatalar pastda ko'rinadi).
-4. **Qo'shish** — restoran `is_active = true` bilan saqlanadi va mijozlar
-   katalogida darhol ko'rinadi (mijoz sahifasini yangilash kifoya).
-5. **Faol** switch orqali restoranni vaqtincha yopish mumkin — yopilgan
-   restoran mijozlarga ko'rinmaydi.
+### Supabase manzili
 
-Egasi emailiga ro'yxatdan o'tgan foydalanuvchi biriktirilsa, uning profili
-avtomatik `restaurant` roliga o'tadi (agar u allaqachon ro'yxatdan o'tgan
-bo'lsa). Shu email bilan kirgan foydalanuvchi `/restaurant` panelida faqat
-o'z restoranini ko'radi.
+Standart qiymat [`env.dart`](packages/osongo_core/lib/core/constants/env.dart) da.
+O'z loyihangiz uchun `env.example.json` dan `env.json` yarating (u gitga
+kirmaydi):
 
-## Restoran egasi
+```bash
+cd apps/customer
+flutter run -d chrome --dart-define-from-file=../../env.json
+```
 
-1. Admin panelida restoran yaratilganda **Egasi (email)** maydoniga
-   o'z hisobingiz emailini kiriting.
-2. Shu email bilan `/login` orqali kiring — tizim `/restaurant` paneliga
-   yo'naltiradi.
-3. **Menyu** bo'limida taom qo'shing (nom, narx, tavsif, rasm URL).
-4. **Buyurtmalar** bo'limida yangi buyurtmani tasdiqlang, tayyorlang va
-   "Tayyor" deb belgilang. Shundan keyin buyurtma kuryerlarga ko'rinadi.
+## Ma'lumotlar bazasi (backend)
 
-## Kuryer
+Backend to'liq Supabase'da: alohida server yo'q. Hammasi `supabase/` ichida.
 
-Kuryer hisobini admin **Foydalanuvchilar** bo'limida `Kuryer` rolini berish
-orqali tayinlaydi. Kuryer panelida:
+| Fayl | Vazifasi |
+|---|---|
+| `migrations/…01_base_schema.sql` | Foydalanuvchi, kategoriya, do'kon, mahsulot, buyurtma jadvallari; `create_order` (narx serverda); qurilma tokenlari; rasm ombori |
+| `migrations/…02_roles_and_orders.sql` | Rollar, ruxsat qoidalari (RLS), buyurtma holati va kuryer funksiyalari |
+| `migrations/…03_super_app.sql` | Magazin, usta, xizmat so'rovlari, baho, shikoyat, komissiya, tarif, aksiya, moliya, admin statistikasi |
+| `migrations/…04_notifications_push_storage.sql` | Ilovalar orasidagi xabarlar, push trigger, rasm ombori ruxsatlari |
+| `migrations/…05_delivery_pin.sql` | Buyurtmani mijozning 4 xonali PIN kodi bilan topshirish (`confirm_delivery`) |
+| `migrations/…06_security_hardening.sql` | Xavfsizlik tuzatishlari: egalik faqat `owner_id` bo'yicha, ro'yxatdan o'tgan har kim mijoz, bloklanganlar, holat o'tishlari, bitta komissiya, kuryer uchun `available_orders()` (PII siz), mehmon uchun ustun ruxsatlari. O'zi yetarli: eski 01–05 ustidan ham ishlaydi |
+| `seed.sql` | Demo ma'lumot (ixtiyoriy) |
+| `functions/admin-create-user` | Admin xodim hisobini yaratadi yoki o'chiradi |
+| `functions/send-push` | Xabarni telefonlarga yuboradi (Firebase) |
 
-- **Yangi buyurtmalar** — restoran "Tayyor" qilgan va hali biriktirilmagan
-  buyurtmalar. **Buyurtmani olish** tugmasi buyurtmani kuryerga biriktiradi.
-- **Mening yetkazmalarim** — biriktirilgan buyurtmalar va bosqichlar:
-  olib ketdim → yo'lda → yetkazildi.
-- Har bir kartada restoran va mijoz manzili xaritada ko'rsatiladi.
+### O'rnatish: Supabase CLI bilan (tavsiya)
 
-## Mijoz va xarita
+```bash
+supabase link --project-ref <project-ref>
+supabase db push                 # migratsiyalar tartib bilan
+supabase functions deploy admin-create-user
+supabase functions deploy send-push
+```
 
-- Restoran sahifasida restoranning aniq joylashuvi xaritada chiqadi.
-- Checkout sahifasida xaritani bosib uy joylashuvini belgilash mumkin;
-  koordinatalar buyurtmaga saqlanadi va kuryer/karta ko'rinishida ishlatiladi.
-- Buyurtma tafsilotlarida restoran va yetkazish nuqtasi xaritada ko'rinadi.
-- Buyurtma berish uchun tizimga kirish talab qilinadi. Mehmon foydalanuvchi
-  katalogni ko'ra oladi, lekin checkoutda kirish taklif qilinadi.
+Lokal sinov uchun (Docker kerak): `supabase start`, keyin `supabase db reset`
+(migratsiyalar va `seed.sql`).
 
-## Ro'yxatdan o'tish va kirish
+### O'rnatish: CLI'siz
 
-- Ro'yxatdan o'tishda ism, telefon, email va parol (ikki marta) kiritiladi.
-  Yangi hisob har doim **Mijoz** roli bilan yaratiladi.
-- Ro'yxatdan o'tgach, ilova **"Qaysi sahifaga o'tamiz?"** deb so'raydi:
-  Bosh sahifa, Buyurtmalarim, Savatcha yoki Profil. Admin/restoran/kuryer
-  paneli faqat shu rolga ega hisoblarga taklif qilinadi.
-- Agar email allaqachon ro'yxatdan o'tgan bo'lsa, ilova shu email va parol
-  bilan kirishga urinadi; parol mos kelmasa **"Parolni tiklash"** taklif
-  qilinadi. Qayta ro'yxatdan o'tishga urinish shart emas.
-- **Muhim:** Supabase'da *Confirm email* yoqilgan bo'lsa, hisob yaratilgach
-  foydalanuvchi avval emailidagi havolani bosishi kerak. Ilova buni aniqlab,
-  "Emailingizni tasdiqlang" oynasida **Qayta yuborish** tugmasini beradi.
-  Tezkor (tasdiqlashsiz) ro'yxatdan o'tish uchun Supabase Dashboard →
-  **Authentication → Sign In / Providers → Email → Confirm email** ni o'chirib
-  saqlang.
-- Login sahifasida **"Parolni unutdingizmi?"** havolasi bor — u emailni so'rab,
-  parolni tiklash xatini yuboradi. Xatdagi havola ilovadagi **Yangi parol**
-  sahifasini ochadi; yangi parol ikki marta kiritilib, `updateUser` orqali
-  saqlanadi.
-- Havola ochilmasa (masalan, `localhost` manzili telefonda ishlamaydi), xuddi
-  shu sahifada **email + 6 xonali kod + yangi parol** bilan tiklash mumkin:
-  `verifyOTP(type: recovery)` chaqirilib, so'ng `updateUser` bajariladi.
-- Kod xatda ko'rinishi uchun Supabase Dashboard → **Authentication →
-  Email Templates → Reset Password** andozasiga `{{ .Token }}` qo'shing:
+Dashboard → **SQL Editor** da `supabase/migrations/` dagi fayllarni nomi
+bo'yicha tartib bilan, keyin xohlasangiz `seed.sql` ni ishga tushiring.
 
-  ```html
-  <h2>Parolni tiklash</h2>
-  <p>Parolni yangilash uchun ilovaga quyidagi 6 xonali kodni kiriting:</p>
-  <h1>{{ .Token }}</h1>
-  <p>Yoki havolani bosing:
-    <a href="{{ .ConfirmationURL }}">Parolni tiklash</a></p>
+- Avval qo'lda sozlangan bazada ham xavfsiz: mavjud jadvallar qayta
+  yaratilmaydi, yetishmagan ustunlar qo'shiladi. Baribir **oldin zaxira
+  nusxa oling**.
+- `…02` ni qayta ishga tushirsangiz, **03–06** ni ham tartib bilan qayta
+  ishga tushiring (u RLS siyosatlari va funksiyalarni qayta yozadi; 06
+  oxirgi, xavfsiz versiyalarni qaytaradi).
+- Migratsiyalar email bo'yicha rol bermaydi: ro'yxatdan o'tgan har kim
+  `customer`. Admin tayinlash (SQL Editor, foydalanuvchi id si bilan):
+
+  ```sql
+  update public.profiles set role = 'admin' where id = '<user uuid>';
   ```
 
-- Tiklash havolasi to'g'ri ochilishi uchun Supabase Dashboard →
-  **Authentication → URL Configuration** bo'limida **Site URL** va
-  **Redirect URLs** ga ilova manzilini qo'shing (masalan,
-  `http://127.0.0.1:8088` va hosting domeningiz). Havolani telefonda ochmoqchi
-  bo'lsangiz, ilovani LAN manzilida ishga tushiring
-  (`flutter run -d chrome --web-hostname 0.0.0.0 --web-port 8088`) va
-  `http://<kompyuter-ip>:8088` ni ham ruxsat etilgan manzillar ro'yxatiga
-  qo'shing.
-- Standart email xizmatida soatiga 2–4 ta xat cheklovi bor; tez-tez so'rov
-  yuborsangiz server `unexpected_failure / Error sending recovery email` bilan
-  qaytaradi. Doimiy yechim: Dashboard → **Settings → Authentication → SMTP**
-  bo'limida o'z SMTP'ni sozlash (masalan Gmail: `smtp.gmail.com`, port 465,
-  16 xonali App Password — myaccount.google.com/apppasswords).
+  Hamkor (do'kon, usta, kuryer) hisoblari admin panelidan
+  (`admin-create-user`) yaratiladi.
+- Yangi do'kon va usta admin tasdiqlamaguncha mijozlarga ko'rinmaydi.
+
+### Production'ga 06 ni chiqarish (chek-list)
+
+1. **Zaxira nusxa oling** (Dashboard → Database → Backups yoki `pg_dump`).
+2. Migratsiyalar qanday qo'llanganini tekshiring: `supabase migration list`
+   (CLI bilan) yoki SQL Editor'da qo'lda ishlatilganmi. CLI bilan bo'lsa,
+   `supabase db push` faqat 06 ni ishga tushiradi — 06 shu uchun o'zi
+   yetarli. Qo'lda bo'lsa, SQL Editor'da faqat 06 ni ishga tushiring.
+3. 06 dan **oldin** audit so'rovlari:
+
+   ```sql
+   -- Mijoz bo'lmagan profillar (email bo'yicha noto'g'ri berilgan rol yo'qmi?)
+   select id, email, role, is_blocked from public.profiles
+   where role <> 'customer' order by role, email;
+   -- owner_id siz, faqat owner_email li do'konlar
+   select id, name, owner_email from public.restaurants
+   where owner_email is not null and owner_id is null;
+   -- Takroriy komissiyalar
+   select order_id, count(*) from public.transactions
+   where kind = 'commission' and status <> 'cancelled'
+   group by order_id having count(*) > 1;
+   ```
+
+4. 06 ni ishga tushiring. `NOTICE: owner_id siz do'konlar ...` xabarida
+   egasiz qolgan do'konlar id si chiqadi — ularga `owner_id` ni qo'lda
+   qo'ying. 06 dan keyin takroriy komissiyalar `cancelled` bo'ladi
+   (o'chirilmaydi); 3-banddagi so'rovlar bilan qayta tekshiring.
+5. **Yangi ilova build'ini 06 bilan birga chiqaring.** Eski build'lar
+   mehmon (anon) sifatida `select *` qiladi va 06 dan keyin
+   "permission denied" oladi.
+6. `supabase functions deploy admin-create-user` (bloklangan admin rad
+   etiladi, hamkor o'chirilganda do'kon uziladi).
+7. Production'da `seed.sql` ni **hech qachon** ishga tushirmang (demo
+   hisoblarga rol beradi).
+
+### Push xabarlar (ixtiyoriy)
+
+Sozlanmasa, xabarlar faqat ilova ichida ko'rinadi.
+
+1. Firebase loyihasi: har bir ilovani Android ilova sifatida qo'shing
+   (ID'lar yuqoridagi jadvalda) va `google-services.json` ni
+   `apps/<ilova>/android/app/` ga qo'ying.
+2. Firebase → Project settings → Service accounts → **Generate new private
+   key**, so'ng: `supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat key.json)"`
+   (JSON'ni repoga qo'ymang).
+3. SQL Editor'da bir marta:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<service_role kaliti>', 'service_role_key');
+   ```
+
+### Ilovalar qanday bog'langan
+
+| Hodisa | Kim xabar oladi |
+|---|---|
+| Mijoz buyurtma berdi | Do'kon egasi ("Yangi buyurtma") |
+| Do'kon "kuryerga tayyor" qildi | Barcha kuryerlar ("Yangi topshiriq") |
+| Buyurtma holati o'zgardi | Mijoz |
+| Mijoz ustani chaqirdi | Usta |
+| Usta holatni o'zgartirdi | Mijoz |
+| Shikoyat hal qilindi | Mijoz |
+| Admin xabar yubordi | Tanlangan rol yoki hamma |
+
+### Buyurtma va xizmat holatlari
+
+```
+Buyurtma: pending → accepted → preparing → ready_for_pickup
+          → courier_assigned → picked_up → on_the_way → delivered
+Xizmat:   new → accepted → on_the_way → in_progress → completed
+```
+
+Bekor qilingan yoki rad etilgan buyurtmada ombor qoldig'i qaytariladi.
+`delivered` va `completed` holatida komissiya serverda hisoblanadi.
+
+## Testlar
+
+```bash
+dart analyze packages apps
+cd packages/osongo_core
+flutter test                      # logika va barcha asosiy ekranlar
+cd ../../tool/sql_test
+npm install
+npm test                          # SQL va ruxsatlar (xotiradagi Postgres)
+```
+
+- Ekran testlari telefon, tor telefon (320 px) va desktop o'lchamida
+  layout xatolarini ushlaydi. Skrinshot olish:
+  `flutter test --dart-define=SCREENSHOTS=true` → `build/screenshots/`.
+- SQL testlari haqiqiy Supabase'ga ulanmaydi: asosiy jadvallarning soxta
+  nusxasida (`tool/sql_test/stubs.sql`) ishlaydi. Shuning uchun haqiqiy
+  bazangizdagi tuzilish farq qilsa, avval sinov loyihasida tekshiring.
+
+## Arxitektura
+
+```
+apps/                 oltita ilova: har birida faqat main.dart, ikonka, nom
+│                     va platforma sozlamalari (android, ios, web)
+├── customer/  restaurant/  shop/  master/  courier/  admin/
+packages/osongo_core/ umumiy kod: barcha ekranlar, dizayn, modellar, Supabase
+├── lib/core/         router (har ilova uchun routes_*.dart), tema, widgetlar
+├── lib/models/       buyurtma, do'kon, mahsulot, marketplace modellari
+├── lib/repositories/ Supabase bilan ishlash
+├── lib/features/     auth, customer, restaurant, master, courier, admin ...
+├── assets/           rasmlar va logotip
+└── test/             logika va ekran testlari
+supabase/             SQL va Edge Function
+tool/                 ilovalarni sozlash, ikonkalar, SQL testlari
+```
+
+- Har bir ilova faqat o'z yo'llarini (`routes_<ilova>.dart`) ulaydi, shuning
+  uchun boshqa ilovalarning ekranlari uning APK'siga kirmaydi.
+- **Ma'lumotlar telefonda.** Savat, sevimlilar, hudud va tanishtiruv
+  `SharedPreferences` da turadi. Katalog (do'konlar, mahsulotlar,
+  kategoriyalar, ustalar, xizmatlar) ham saqlanadi:
+  [`offline_cache.dart`](packages/osongo_core/lib/core/utils/offline_cache.dart).
+  - Internet bo'lsa har doim yangisi olinadi.
+  - Internet bo'lmasa oxirgi saqlangan ro'yxat ko'rsatiladi.
+  - Sahifadan chiqilgach natija 5 daqiqa xotirada turadi va orqaga
+    qaytganda qayta yuklanmaydi.
+  - Buyurtma, telefon va manzil keshga yozilmaydi.
+- **APK hajmi.** Flutter dvigateli va dastur kodi APK ichida siqilgan
+  (`packaging.jniLibs.useLegacyPackaging = true`). Yuklab olinadigan fayl
+  taxminan 2 baravar kichik, telefonga o'rnatilgani avvalgicha.
+- Ilova nomi, ID'si va rangi [`tool/apps.json`](tool/apps.json) da.
+  O'zgartirgach: `python tool/setup_apps.py` va `python tool/generate_icons.py`.
+
+- Magazin `restaurants` jadvalida `kind = 'shop'` bilan saqlanadi, shuning
+  uchun savat, buyurtma, kuryer va daromad oqimi restoran bilan umumiy.
+- Oddiy admin modullari bitta tavsifdan quriladi
+  ([`resources.dart`](packages/osongo_core/lib/features/admin/resources.dart)):
+  yangi jadval boshqaruvi uchun `AdminResource` qo'shish kifoya.
 
 ## Xavfsizlik
 
-- Rol faqat `profiles.role` dan olinadi; mijoz uni o'zgartira olmaydi.
-- Barcha jadvallarda RLS yoqilgan:
-  - mijoz faqat o'z buyurtmalarini ko'radi;
-  - restoran egasi faqat o'z restorani va buyurtmalarini ko'radi;
-  - kuryer tayyor buyurtmalarni va o'ziga biriktirilganlarni ko'radi;
-  - admin hammasini ko'radi.
-- Buyurtma holati to'g'ridan-to'g'ri `update` bilan emas, `set_order_status`
-  RPC orqali o'zgartiriladi; funksiya rolni va ruxsat etilgan o'tishlarni
-  serverda tekshiradi.
-- Kuryer buyurtmani `claim_order` RPC orqali oladi (poyga holatida ikkinchi
-  kuryer biriktira olmaydi).
-- Admin/restoran/kuryer hisoblari faqat admin tomonidan beriladi; login
-  sahifasida rol tanlash tugmalari yo'q.
+- Rol `profiles.role` dan olinadi; mijoz uni o'zgartira olmaydi.
+- Barcha jadvallarda RLS. Admin ruxsati server tomonda `is_admin()` bilan
+  tekshiriladi — ilovadagi tekshiruv faqat qulaylik uchun.
+- Buyurtma va xizmat holati faqat RPC orqali o'zgaradi.
+- Hamkor o'z tasdiq holati, komissiyasi va reytingini o'zgartira olmaydi.
+- Hujjatlar yopiq `partner-docs` bucket'ida; faqat egasi va admin ko'radi.
+- `service_role` kalitini ilovaga yoki repoga qo'ymang.
 
-## Loyiha strukturasi (asosiy fayllar)
+> ⚠️ **Eski o'rnatishlar uchun muhim.** Migratsiyalarda ruxsat siyosatlari
+> bo'yicha xavfsizlik tuzatishlari bor. Ularni bazada imkon qadar tez
+> qayta ishga tushiring.
 
-```
-lib/
-├── core/
-│   ├── router/app_router.dart          # Marshrutlar va RoleGuard
-│   ├── widgets/app_map.dart            # flutter_map xarita komponenti
-│   └── widgets/role_guard.dart         # Rol bo'yicha kirish himoyasi
-├── features/
-│   ├── admin/                          # Admin panel (3 tab + xarita editor)
-│   ├── courier/courier_home_page.dart  # Kuryer paneli
-│   ├── restaurant/restaurant_home_page.dart
-│   ├── customer/                       # Mijoz: home, checkout, orders va h.k.
-│   └── auth/                           # Login, register, role gate
-├── models/                             # Restaurant, Product, FoodOrder
-└── repositories/
-    ├── admin_repository.dart
-    ├── delivery_repository.dart        # Owner + courier so'rovlari
-    └── orders_repository.dart
+## Hali qilinmagan
 
-supabase/
-├── seed_demo.sql                       # Demo katalog va koordinatalar
-└── roles_setup.sql                     # Rollar, RLS, RPC, demo egaliklar
-```
+- **Onlayn to'lov yo'q** — faqat naqd. Moliya moduli hisob-kitobni qayd etadi,
+  pul o'tkazmaydi.
+- Aksiyadagi chegirma foizi bannerda ko'rsatiladi, buyurtma summasiga
+  **qo'llanmaydi**. Promokod yo'q.
+- Obuna tariflari qayd etiladi, avtomatik cheklov yoki to'lov yo'q.
+- Hudud tanlovi hozircha katalogni filtrlamaydi.
+- Push uchun Firebase loyihasi va `google-services.json` ni o'zingiz qo'shasiz (yuqoriga qarang); ilovada push hozircha ishga tushirilmaydi.
+- Xaritadagi chiziq to'g'ri chiziq, taxminiy vaqt shu masofadan hisoblanadi.
+- Kuryer joylashuvi faqat panel ochiq turganda yuboriladi (fon rejimi yo'q).
+- Daromad buyurtma **yaratilgan** sana bo'yicha guruhlanadi.
+- Profil sahifasidagi "OsonGo Club" ballari va ba'zi menyu bandlari namuna.
+- iOS imzo va bundle ID sozlanmagan (Xcode'da qilinadi).
 
-## Build va hosting
-
-Web (production):
-
-```bash
-flutter build web --release --no-web-resources-cdn \
-  --dart-define=SUPABASE_URL="https://<project-ref>.supabase.co" \
-  --dart-define=SUPABASE_ANON_KEY="<anon-key>"
-```
-
-`--no-web-resources-cdn` CanvasKit'ni Google CDN o'rniga `build/web/canvaskit/`
-ichidan yuklaydi — ilova tezroq ochiladi va tashqi CDN'ga bog'liq bo'lmaydi.
-
-Natija: `build/web/`. Papkani Firebase Hosting, Vercel, Netlify yoki oddiy
-statik serverga joylashtirish mumkin. Lokal tekshirish:
-
-```bash
-cd build/web
-python -m http.server 8088
-```
-
-Brauzerda `http://127.0.0.1:8088` oching.
-
-Android APK:
-
-```bash
-flutter build apk --release \
-  --dart-define=SUPABASE_URL="https://<project-ref>.supabase.co" \
-  --dart-define=SUPABASE_ANON_KEY="<anon-key>"
-```
-
-## Demo hisoblar
-
-`roles_setup.sql` quyidagi demo hisoblarni tayyorlaydi (parollar repo'da
-saqlanmaydi; ular yaratilganda alohida belgilangan):
-
-| Email | Rol | Izoh |
-|---|---|---|
-| `owner.foodgo@example.com` | restaurant | `Osh Markazi` restorani egasi |
-| `courier.foodgo@example.com` | courier | Demo kuryer |
-| `customer.foodgo@example.com` | customer | Demo mijoz |
-
-Parolni bilmasangiz, Supabase Dashboard → **Authentication → Users**
-bo'limida foydalanuvchini tanlab parolni yangilang yoki yangi hisob
-yaratib, admin panelidan unga rol bering.
-
-## Tez-tez uchraydigan muammolar
-
-- **Admin panelda "Ruxsat yo'q"** — `roles_setup.sql` ishga tushirilmagan
-  yoki sizning emailingiz admin ro'yxatida emas. SQL'dagi emailni
-  tekshiring va skriptni qayta ishga tushiring.
-- **Restoranlar katalogda ko'rinmaydi** — restoran `is_active = false`
-  bo'lishi mumkin yoki SQL skript ishga tushirilmagan. Admin panelidan
-  **Faol** switchini tekshiring.
-- **Restoran paneli bo'sh** — admin panelidagi restoranning **Egasi
-  (email)** maydoni sizning login emailingiz bilan bir xil emas.
-- **Xarita bo'sh** — internet aloqasi yoki CARTO/OpenStreetMap tile'lariga
-  kirish cheklangan. Xarita OpenStreetMap ma'lumotlaridan foydalanadi.
-- **Kuryerga buyurtma ko'rinmaydi** — buyurtma hali `ready_for_pickup`
-  holatiga o'tmagan yoki boshqa kuryerga biriktirilgan.
-
-## Muallif
-
-- **Oyatillo** — [@oyatillosadullayev55-u](https://github.com/oyatillosadullayev55-u)
-- Email: oyatillosadullayev55@gmail.com
-
-## Litsenziya
-
-Ta'lim va tijoriy maqsadlarda foydalanish uchun taqdim etiladi.
+Qo'shimcha: [foydalanuvchi qo'llanmasi](docs/QOLLANMA.md) · [dizayn va ekranlar holati](docs/DIZAYN.md) · [kirish va email sozlamalari](docs/AUTH.md) ·
+[ilovalar ro'yxati](tool/apps.json)

@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+# Flutter versiyasi qat'iy: yangi stable (3.50+) `package:flutter/material.dart`
+# ni eskirgan deb belgilaydi va `flutter analyze` yiqiladi. Versiyani
+# ko'tarishdan oldin kodni lokal shu versiyada tekshiring.
+env:
+  FLUTTER_VERSION: '3.47.5'
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -13,14 +19,29 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
+      # Monorepo: ildizda test papkasi yo'q, testlar paket va ilovalarda.
+      - name: flutter test (osongo_core)
+        working-directory: packages/osongo_core
+        run: flutter test
+      - name: flutter test (apps)
+        run: |
+          for app in customer restaurant shop master courier admin; do
+            echo "::group::apps/$app"
+            (cd "apps/$app" && flutter test)
+            echo "::endgroup::"
+          done
 
   build-apk:
     needs: check
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, restaurant, shop, master, courier, admin]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,13 +51,17 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: >
+      - name: flutter build apk (${{ matrix.app }})
+        working-directory: apps/${{ matrix.app }}
+        run: >
           flutter build apk --release
+          --split-per-abi --target-platform android-arm,android-arm64
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
       - uses: actions/upload-artifact@v4
         with:
-          name: foodgo-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: osongo-${{ matrix.app }}-apk
+          path: apps/${{ matrix.app }}/build/app/outputs/flutter-apk/*-release.apk

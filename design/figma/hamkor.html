@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><title>OsonGo — Hamkor ilovalari</title>
+<style>{{css}}
+.metric { flex: 1; padding: 14px; }
+.metric .v { font-size: 26px; font-weight: 800; }
+.metric .h { font-size: 12px; font-weight: 700; color: var(--success); }
+.tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:12px; font-weight:600; color:var(--text-2); padding:8px 0; border-radius:16px; }
+.tab.on { background: var(--primary); color:#fff; }
+.key { flex:1; height:54px; border-radius:14px; background:var(--subtle); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; }
+.pinbox { flex:1; height:64px; border-radius:14px; background:var(--primary-soft); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; border:2px solid transparent; }
+</style></head>
+<body>
+
+<!-- 1. Restoran paneli -->
+<div class="screen" data-name="Restoran paneli">
+  <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+  <div class="row" style="padding:4px 16px 12px"><div class="col grow"><div class="row" style="gap:8px"><span style="font-size:22px;font-weight:800">OsonGo Restoran</span><span class="pill green">● Online</span></div><span class="small">Salom, Burger House</span></div><div class="iconbtn">{{ic:bell}}</div></div>
+  <div class="content">
+    <div class="grad" style="border-radius:24px;padding:18px" >
+      <div class="row"><span class="caps grow" style="color:rgba(255,255,255,.75)">Bugungi tushum</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">+18%</span></div>
+      <div style="font-size:28px;font-weight:800;margin-top:6px">1 450 000 so'm</div>
+      <div style="font-size:12px;opacity:.75">Bekor qilinganlarsiz, mahsulotlar summasi</div>
+    </div>
+    <div class="row"><div class="card metric"><div class="small">Yangi buyurtmalar</div><div class="v">3</div><div class="h">+16 bugun</div></div><div class="card metric"><div class="small">Faol buyurtmalar</div><div class="v">5</div><div class="h">oshxonada</div></div></div>
+    <div class="section-title"><span class="h2">Yangi buyurtmalar</span><span class="pill soft">5 ta</span></div>
+    <div class="card pad col" style="gap:8px">
+      <div class="row"><span class="title grow">#ORD-9841 · 3 ta mahsulot</span><span class="small" style="color:var(--error);font-weight:700">12 daq oldin</span></div>
+      <span class="small">2× Klassik Burger · 1× Coca-Cola 0.5L</span>
+      <span class="price">86 000 so'm</span>
+      <div class="row" style="gap:8px"><div class="btn sm">Qabul qilish</div><div class="btn sm" style="background:var(--error-soft);color:var(--error)">Rad etish</div></div>
+    </div>
+    <div class="card pad col" style="gap:8px">
+      <div class="row"><span class="title grow">#ORD-9838 · 2 ta mahsulot</span><span class="small" style="color:var(--success);font-weight:700">2 daq oldin</span></div>
+      <span class="small">1× Lavash · 1× Ayron</span>
+      <span class="price">54 000 so'm</span>
+      <div class="row" style="gap:8px"><div class="btn sm">Kuryerga tayyor</div><div class="btn sm" style="background:var(--primary-soft);color:var(--primary)">Ko'rish</div></div>
+    </div>
+  </div>
+  <div class="nav"><div class="tab on">Buyurtmalar</div><div class="tab">Menyu</div><div class="tab">Statistika</div><div class="tab">Profil</div></div>
+</div>
+
+<!-- 2. Menyu va stop-list -->
+<div class="screen" data-name="Menyu va stop-list">
+  <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+  <div class="appbar"><div class="iconbtn"></div><h1>Menyu</h1><div class="iconbtn">{{ic:bell}}</div></div>
+  <div class="content">
+    <div class="row"><div class="card metric"><div class="small">Jami taomlar</div><div class="v">48</div><div class="h">45 ta sotuvda</div></div><div class="card metric"><div class="small">Stop-listda</div><div class="v">3</div><div class="h" style="color:var(--warning-text)">vaqtincha yo'q</div></div></div>
+    <div class="field">{{ic:search}}<span>Taom nomi bo'yicha qidirish</span></div>
+    <div class="card pad row"><img class="thumb" src="{{img:burger}}" style="width:56px;height:56px"><div class="col grow"><span class="title-s">Klassik Burger</span><span class="price" style="font-size:14px">38 000 so'm</span><span class="small" style="color:var(--success)">Mavjud</span></div><div class="switch"></div></div>
+    <div class="card pad row"><img class="thumb" src="{{img:pizza}}" style="width:56px;height:56px"><div class="col grow"><span class="title-s">Margarita pitsa</span><span class="price" style="font-size:14px">62 000 so'm</span><span class="small" style="color:var(--error)">Stop-listda</span></div><div class="switch off"></div></div>
+    <div class="card pad row"><img class="thumb" src="{{img:sushi}}" style="width:56px;height:56px"><div class="col grow"><span class="title-s">Filadelfiya roll</span><span class="price" style="font-size:14px">74 000 so'm</span><span class="small" style="color:var(--error)">Stop-listda</span></div><div class="switch off"></div></div>
+    <div class="card pad col" style="gap:8px"><span class="title">Stop-listni tozalash</span><span class="small">3 ta taom hozir sotuvda yo'q. Hammasini bir bosishda sotuvga qaytaring.</span><div class="btn sm" style="align-self:flex-start">{{ic:bolt}} Barchasini faollashtirish</div></div>
+  </div>
+  <div class="nav"><div class="tab">Buyurtmalar</div><div class="tab on">Menyu</div><div class="tab">Statistika</div><div class="tab">Profil</div></div>
+</div>
+
+<!-- 3. Kuryer radari -->
+<div class="screen" data-name="Kuryer radari">
+  <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+  <div class="row" style="padding:4px 16px 12px"><div class="col grow"><div class="row" style="gap:8px"><span style="font-size:22px;font-weight:800">Kuryer paneli</span><span class="pill green">● Ishda</span></div><span class="small">Assalomu alaykum, Azizbek</span></div><div class="iconbtn">{{ic:bell}}</div></div>
+  <div class="content">
+    <div class="grad" style="border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px">
+      <span class="caps" style="color:rgba(255,255,255,.75)">Bugungi daromad</span>
+      <div style="font-size:28px;font-weight:800">80 000 so'm</div>
+      <div style="font-size:12px;opacity:.75">8 ta yetkazma</div>
+      <div class="row" style="gap:8px">
+        <div style="flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px"><div style="font-size:11px;opacity:.75">O'rtacha</div><div style="font-weight:800;font-size:14px">10 000</div></div>
+        <div style="flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px"><div style="font-size:11px;opacity:.75">Shu oy</div><div style="font-weight:800;font-size:14px">1 240 000</div></div>
+        <div style="flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px"><div style="font-size:11px;opacity:.75">Oyda</div><div style="font-weight:800;font-size:14px">124 ta</div></div>
+      </div>
+    </div>
+    <span class="h2">Yangi topshiriq</span>
+    <div class="card pad row"><div style="width:56px;height:56px;border-radius:999px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center">{{ic:radar}}</div><div class="col grow"><div class="row" style="gap:6px"><span class="title">Radar qidirmoqda</span><span style="width:8px;height:8px;border-radius:9px;background:var(--success)"></span></div><span class="small">Do'kon buyurtmani tayyorlashi bilan shu yerda paydo bo'ladi va telefon titraydi.</span></div></div>
+    <div class="card pad col" style="gap:6px">
+      <span class="pill warn" style="align-self:flex-start">YANGI</span>
+      <span class="title">Restoran: Burger House</span>
+      <span class="small">Olish: Mustaqillik ko'chasi 7</span>
+      <span class="small">Yetkazish: Al-Farg'oniy ko'chasi 14</span>
+      <span class="small">Masofa: 1.7 km · 5 daq</span>
+      <span class="title">Daromad: 10 000 so'm</span>
+      <div class="row" style="gap:8px;margin-top:4px"><div class="btn sm">Qabul qilish</div><div class="btn sm" style="background:var(--error-soft);color:var(--error)">Rad etish</div></div>
+    </div>
+  </div>
+  <div class="nav"><div class="tab on">Topshiriqlar</div><div class="tab">Xarita</div><div class="tab">Daromad</div><div class="tab">Profil</div></div>
+</div>
+
+<!-- 4. PIN bilan topshirish -->
+<div class="screen" data-name="Kuryer — PIN bilan topshirish" style="background:#6B6B6B">
+  <div style="flex:1"></div>
+  <div style="background:#fff;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:14px">
+    <div style="width:40px;height:4px;border-radius:4px;background:#CBD5E1;align-self:center"></div>
+    <div class="col"><span style="font-size:20px;font-weight:800">Buyurtmani topshirish</span><span class="body">Mijozdan ilovasidagi 4 xonali PIN kodni so'rang va kiriting. Naqd: 86 000 so'm.</span></div>
+    <div class="row" style="gap:10px"><div class="pinbox">4</div><div class="pinbox">7</div><div class="pinbox" style="border-color:var(--primary)"></div><div class="pinbox"></div></div>
+    <span class="small" style="text-align:center">2/4 raqam kiritildi</span>
+    <div class="col" style="gap:10px">
+      <div class="row" style="gap:10px"><div class="key">1</div><div class="key">2</div><div class="key">3</div></div>
+      <div class="row" style="gap:10px"><div class="key">4</div><div class="key">5</div><div class="key">6</div></div>
+      <div class="row" style="gap:10px"><div class="key">7</div><div class="key">8</div><div class="key">9</div></div>
+      <div class="row" style="gap:10px"><div class="key" style="background:transparent"></div><div class="key">0</div><div class="key">{{ic:backspace}}</div></div>
+    </div>
+  </div>
+</div>
+
+</body></html>

@@ -1,0 +1,8 @@
+{
+  "customer":   {"name": "OsonGo",          "id": "uz.osongo.app",        "colors": ["#3E0AB2", "#8C46FF"], "location": true,  "about": "Ovqat, magazinlar, ustalar va yetkazib berish bitta ilovada."},
+  "restaurant": {"name": "OsonGo Restoran", "id": "uz.osongo.restaurant", "colors": ["#9F1D2B", "#F0565D"], "location": false, "about": "Restoran egalari uchun: buyurtmalar, menyu va daromad."},
+  "shop":       {"name": "OsonGo Magazin",  "id": "uz.osongo.shop",       "colors": ["#14248F", "#3D6BF2"], "location": false, "about": "Magazin egalari uchun: buyurtmalar, mahsulot, ombor va savdo."},
+  "master":     {"name": "OsonGo Usta",     "id": "uz.osongo.master",     "colors": ["#A34F00", "#F5A524"], "location": false, "about": "Ustalar uchun: xizmat so'rovlari, ish holati, daromad va baholar."},
+  "courier":    {"name": "OsonGo Kuryer",   "id": "uz.osongo.courier",    "colors": ["#0B6B3F", "#27B26E"], "location": true,  "about": "Kuryerlar uchun: yetkazish vazifalari, xarita va daromad."},
+  "admin":      {"name": "OsonGo Admin",    "id": "uz.osongo.admin",      "colors": ["#140A33", "#4B33A8"], "location": false, "about": "Super Admin boshqaruv paneli."}
+}

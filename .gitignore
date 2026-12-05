@@ -30,7 +30,7 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
+build/
 /coverage/
 
 # Symbolication related
@@ -50,10 +50,16 @@ app.*.map.json
 # Lokal skrinshotlar
 .shots/
 
+# SQL testlari bog'liqliklari
+tool/sql_test/node_modules/
+
 # Maxfiy fayllar
 env.json
-android/key.properties
+key.properties
 *.jks
 *.keystore
 service-account*.json
 
+# Kotlin kompilyator keshi
+android/.kotlin/
+**/android/.kotlin/
