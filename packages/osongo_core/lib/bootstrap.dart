@@ -112,6 +112,8 @@ class _BootstrapErrorAppState extends State<BootstrapErrorApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: Scaffold(
         body: SafeArea(
           child: Center(

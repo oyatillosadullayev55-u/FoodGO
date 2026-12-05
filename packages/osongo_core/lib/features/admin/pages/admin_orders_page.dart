@@ -201,7 +201,7 @@ class _EntryCard extends StatelessWidget {
               if (entry.amount != null)
                 Text(
                   formatSom(entry.amount!),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               const Spacer(),
               if (onCancel != null)

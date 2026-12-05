@@ -146,7 +146,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
           const Text(
             'Havola ochilmadi',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           const Text(

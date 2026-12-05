@@ -152,7 +152,7 @@ class _Card extends StatelessWidget {
                 child: Text(
                   r.serviceType,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     fontSize: 15.5,
                   ),
                 ),

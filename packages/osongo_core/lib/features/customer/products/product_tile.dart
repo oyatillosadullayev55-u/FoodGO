@@ -53,17 +53,20 @@ class ProductTile extends ConsumerWidget {
         textColor: AppColors.grey,
       );
     } else if (qty == 0) {
-      action = Material(
-        color: AppColors.primary,
-        shape: const CircleBorder(),
-        elevation: 3,
-        shadowColor: AppColors.primary.withValues(alpha: 0.5),
-        child: IconButton(
-          tooltip: "Savatga qo'shish",
-          visualDensity: VisualDensity.compact,
-          onPressed: () => addProductToCart(context, ref, restaurant, product),
-          icon: const Icon(Icons.add_rounded, color: AppColors.onPrimary),
+      // Ko'rinishi 40x40 doira, bosish maydoni 48x48 (padded).
+      action = IconButton(
+        tooltip: "Savatga qo'shish",
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.onPrimary,
+          elevation: 3,
+          shadowColor: AppColors.primary.withValues(alpha: 0.5),
+          minimumSize: const Size.square(40),
+          fixedSize: const Size.square(40),
+          tapTargetSize: MaterialTapTargetSize.padded,
         ),
+        onPressed: () => addProductToCart(context, ref, restaurant, product),
+        icon: const Icon(Icons.add_rounded),
       );
     } else {
       action = QuantityStepper(
@@ -136,20 +139,27 @@ class ProductTile extends ConsumerWidget {
             ),
             const SizedBox(width: AppSpace.md - 4),
             SizedBox(
-              width: _imageSize + 6,
-              height: _imageSize + (qty > 0 ? 22 : 8),
+              // Stepper (44x40 tugmalar) rasm kengligidan biroz chiqadi.
+              width: qty > 0 ? QuantityStepper.width : _imageSize + 6,
+              height: _imageSize + (qty > 0 ? 24 : 8),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    child: SizedBox.square(
-                      dimension: _imageSize,
-                      child: AppImage(
-                        productImage(restaurant, product),
-                        fallbackIcon: restaurant.isShop
-                            ? Icons.inventory_2_rounded
-                            : Icons.fastfood_rounded,
+                  // O'ngdan doimiy masofada: stepper paydo bo'lganda ham
+                  // rasmlar qatorlar bo'ylab bir chiziqda qoladi.
+                  Positioned(
+                    top: 0,
+                    right: 6,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: SizedBox.square(
+                        dimension: _imageSize,
+                        child: AppImage(
+                          productImage(restaurant, product),
+                          fallbackIcon: restaurant.isShop
+                              ? Icons.inventory_2_rounded
+                              : Icons.fastfood_rounded,
+                        ),
                       ),
                     ),
                   ),

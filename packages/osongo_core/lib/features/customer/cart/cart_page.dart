@@ -50,11 +50,13 @@ class CartPage extends ConsumerWidget {
     if (cart.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: const Text('Savat')),
-        body: const EmptyView(
+        body: EmptyView(
           icon: Icons.shopping_basket_outlined,
           title: "Savatingiz bo'sh",
           message:
               "Restoran yoki magazindan mahsulot tanlang va buyurtma bering.",
+          actionLabel: "Restoranlarga o'tish",
+          onAction: () => context.go(AppRoutes.restaurants),
         ),
       );
     }

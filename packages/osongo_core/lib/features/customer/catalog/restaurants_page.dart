@@ -55,10 +55,16 @@ class _RestaurantsPageState extends ConsumerState<RestaurantsPage> {
           value: stores,
           onRetry: () => ref.invalidate(storesProvider(args)),
           builder: (list) => list.isEmpty
-              ? const EmptyView(
+              ? EmptyView(
                   icon: Icons.storefront_outlined,
                   title: 'Restoran topilmadi',
                   message: "Boshqa kategoriyani tanlang yoki qidiruvdan foydalaning.",
+                  actionLabel: _category == null
+                      ? null
+                      : "Barchasini ko'rsatish",
+                  onAction: _category == null
+                      ? null
+                      : () => setState(() => _category = null),
                 )
               : StoreList(stores: list, title: 'Tavsiya etilgan'),
         ),

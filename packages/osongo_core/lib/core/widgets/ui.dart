@@ -141,7 +141,7 @@ class SectionHeader extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -395,17 +395,25 @@ class RatingLine extends StatelessWidget {
 }
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(this.label, {super.key, required this.color});
+  const StatusPill(
+    this.label, {
+    super.key,
+    required this.color,
+    this.background,
+  });
 
   final String label;
   final Color color;
+
+  /// Fon rangi; berilmasa [color] ning 13% shaffof varianti.
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
+        color: background ?? color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -461,7 +469,7 @@ class StatTile extends StatelessWidget {
                     value,
                     style: const TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
@@ -693,7 +701,7 @@ class PillAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      PillTone.primary => (AppColors.primaryLight, Colors.white),
+      PillTone.primary => (AppColors.primary, AppColors.onPrimary),
       PillTone.soft => (AppColors.primarySoft, AppColors.primary),
       PillTone.danger => (
         AppColors.error.withValues(alpha: 0.1),
@@ -707,31 +715,34 @@ class PillAction extends StatelessWidget {
       child: InkWell(
         onTap: enabled ? onPressed : null,
         borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (busy) ...[
-                SizedBox.square(
-                  dimension: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (busy) ...[
+                  SizedBox.square(
+                    dimension: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(width: 6),
+                if (trailingArrow) ...[
+                  const SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
+                ],
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (trailingArrow) ...[
-                const SizedBox(width: 4),
-                Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -845,7 +856,7 @@ class MetricCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             ),
           ),
           if (hint != null)
@@ -989,16 +1000,19 @@ class RatingPill extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             rating == 0 ? 'Yangi' : rating.toStringAsFixed(1),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: AppColors.primary,
+              color: isDark ? AppColors.primaryOnDark : AppColors.primary,
             ),
           ),
           if (count > 0)
             Text(
               ' (${compactCount(count)})',
-              style: const TextStyle(fontSize: 11, color: AppColors.grey),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),
@@ -1067,7 +1081,10 @@ class SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = emphasized
         ? const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)
-        : const TextStyle(fontSize: 14, color: AppColors.grey);
+        : TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          );
     return Row(
       children: [
         Expanded(child: Text(label, style: style)),

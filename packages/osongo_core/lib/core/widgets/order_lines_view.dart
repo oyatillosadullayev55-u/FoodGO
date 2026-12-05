@@ -81,7 +81,7 @@ class OrderLinesView extends ConsumerWidget {
                       child: Text(
                         '${l.quantity}×',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           fontSize: 13,
                           color: AppColors.onPrimary,
                         ),

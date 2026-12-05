@@ -41,10 +41,11 @@ enum BoardColumn {
 }
 
 /// Kutish vaqtiga qarab tugma rangi: yashil → sariq → qizil.
+/// Kutish vaqti matnining rangi (kichik matnda ham AA kontrastli).
 Color urgencyColor(Duration waiting) {
   if (waiting.inMinutes >= 10) return AppColors.error;
-  if (waiting.inMinutes >= 4) return AppColors.warning;
-  return AppColors.success;
+  if (waiting.inMinutes >= 4) return AppColors.warningText;
+  return AppColors.successText;
 }
 
 String waitingText(Duration d) {
@@ -274,14 +275,20 @@ class _OrderCard extends StatelessWidget {
                 child: Text(
                   '#${o.id.substring(0, 8)}',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),
                 ),
               ),
               Text(
                 waitingText(waiting),
-                style: const TextStyle(fontSize: 12, color: AppColors.grey),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: o.status == OrderStatus.pending
+                      ? urgencyColor(waiting)
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -295,7 +302,10 @@ class _OrderCard extends StatelessWidget {
           if (o.note != null && o.note!.trim().isNotEmpty)
             Text(
               'Izoh: ${o.note}',
-              style: const TextStyle(fontSize: 12, color: AppColors.warning),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.warningText,
+              ),
             ),
           const SizedBox(height: 8),
           if (next == null)
@@ -307,9 +317,7 @@ class _OrderCard extends StatelessWidget {
                   child: FilledButton(
                     onPressed: busy ? null : () => onStatus(next.$2),
                     style: FilledButton.styleFrom(
-                      backgroundColor: o.status == OrderStatus.pending
-                          ? urgencyColor(waiting)
-                          : AppColors.primary,
+                      backgroundColor: AppColors.primary,
                     ),
                     child: busy
                         ? const SizedBox.square(
@@ -355,7 +363,7 @@ void _showOrderDetails(BuildContext context, FoodOrder o) {
         children: [
           Text(
             'Buyurtma #${o.id.substring(0, 8)}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
           Text(
             DateFormat('dd.MM.yyyy HH:mm').format(o.createdAt),
@@ -628,7 +636,10 @@ class _WorkspaceCard extends StatelessWidget {
           if (o.note != null && o.note!.trim().isNotEmpty)
             Text(
               'Izoh: ${o.note}',
-              style: const TextStyle(fontSize: 12, color: AppColors.warning),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.warningText,
+              ),
             ),
           const SizedBox(height: 10),
           Wrap(

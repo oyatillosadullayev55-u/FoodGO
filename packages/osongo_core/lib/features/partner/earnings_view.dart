@@ -89,7 +89,7 @@ class EarningsView extends StatelessWidget {
                 children: [
                   const Text(
                     'Oxirgi 14 kun',
-                    style: TextStyle(fontWeight: FontWeight.w900),
+                    style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
                   MiniBarChart(
@@ -140,7 +140,7 @@ class EarningsView extends StatelessWidget {
                     Text(
                       formatSom(e.amount),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.success,
                       ),
                     ),

@@ -8,6 +8,7 @@ import '../../core/errors/error_mapper.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/earnings.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/phone.dart';
 import '../../core/utils/route_estimate.dart';
 import '../../core/widgets/content_frame.dart';
 import '../../core/widgets/error_view.dart';
@@ -577,7 +578,11 @@ class _TaskCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const StatusPill('YANGI', color: AppColors.warning),
+          const StatusPill(
+            'YANGI',
+            color: AppColors.warningText,
+            background: AppColors.warningSoft,
+          ),
           const SizedBox(height: 8),
           Text(
             'Restoran: ${order.restaurantName ?? '—'}',
@@ -728,20 +733,17 @@ class _ActiveCard extends StatelessWidget {
             ),
           if (!toRestaurant)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.phone_rounded,
-                    size: 15,
-                    color: AppColors.grey,
-                  ),
-                  const SizedBox(width: 6),
-                  SelectableText(
-                    order.phone,
-                    style: const TextStyle(fontSize: 13.5),
-                  ),
-                ],
+              padding: const EdgeInsets.only(top: 2),
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: () => callPhone(context, order.phone),
+                icon: const Icon(Icons.phone_rounded, size: 18),
+                label: Text(
+                  order.phone,
+                  semanticsLabel: "Mijozga qo'ng'iroq: ${order.phone}",
+                ),
               ),
             ),
           const SizedBox(height: 4),

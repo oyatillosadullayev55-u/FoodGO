@@ -148,7 +148,7 @@ class ProfilePage extends ConsumerWidget {
                       foregroundColor: AppColors.error,
                       backgroundColor: Colors.transparent,
                       side: const BorderSide(
-                        color: Color(0xFFFECACA),
+                        color: AppColors.errorBorder,
                         width: 1.5,
                       ),
                     ),

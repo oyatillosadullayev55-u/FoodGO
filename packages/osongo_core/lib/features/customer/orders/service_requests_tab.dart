@@ -90,7 +90,7 @@ class _RequestCard extends ConsumerWidget {
                 child: Text(
                   r.masterName ?? 'Usta',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     fontSize: 15.5,
                   ),
                 ),

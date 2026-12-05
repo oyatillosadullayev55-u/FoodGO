@@ -111,6 +111,7 @@ class CatalogSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Material(
       color: isDark ? AppColors.darkSurface : AppColors.field,
       shape: RoundedRectangleBorder(
@@ -127,14 +128,14 @@ class CatalogSearchField extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: AppSpace.md),
-              const Icon(Icons.search_rounded, color: AppColors.grey, size: 21),
+              Icon(Icons.search_rounded, color: muted, size: 21),
               const SizedBox(width: AppSpace.sm + 2),
               Expanded(
                 child: Text(
                   hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.grey, fontSize: 14),
+                  style: TextStyle(color: muted, fontSize: 14),
                 ),
               ),
             ],
