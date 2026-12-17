@@ -34,6 +34,9 @@ class CartNotifier extends Notifier<CartState> {
   /// Tiklash tugaguncha saqlamaymiz, aks holda bo'sh holat eski savatni o'chirib yuboradi.
   bool _restored = false;
 
+  /// Tiklash paytida foydalanuvchi savatni o'zgartirdimi (masalan, tozaladi).
+  bool _changedDuringRestore = false;
+
   @override
   CartState build() {
     Future.microtask(_restore);
@@ -97,6 +100,7 @@ class CartNotifier extends Notifier<CartState> {
 
   void _set(CartState next) {
     state = next;
+    if (!_restored) _changedDuringRestore = true;
     _persist(next);
   }
 
@@ -176,7 +180,10 @@ class CartNotifier extends Notifier<CartState> {
       debugPrint('Savatni tiklashda xato: $e');
     } finally {
       _restored = true;
-      if (ref.mounted && !state.isEmpty) _persist(state);
+      // Tiklash paytida tozalangan savat ham saqlanadi (eskisi qaytib chiqmasin).
+      if (ref.mounted && (_changedDuringRestore || !state.isEmpty)) {
+        _persist(state);
+      }
     }
   }
 }

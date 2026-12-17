@@ -106,12 +106,23 @@ class DeliveryRepository {
     });
   }
 
+  /// RLS rad etsa, Supabase xato bermaydi: o'zgargan qator sonini tekshiramiz.
   Future<void> updateProduct(String id, Map<String, dynamic> values) async {
-    await _client.from('products').update(values).eq('id', id);
+    final rows = await _client
+        .from('products')
+        .update(values)
+        .eq('id', id)
+        .select('id');
+    if (rows.isEmpty) throw Exception("Saqlab bo'lmadi: ruxsat yo'q");
   }
 
   Future<void> deleteProduct(String id) async {
-    await _client.from('products').delete().eq('id', id);
+    final rows = await _client
+        .from('products')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if (rows.isEmpty) throw Exception("O'chirib bo'lmadi: ruxsat yo'q");
   }
 
   Future<List<FoodOrder>> fetchRestaurantOrders(String restaurantId) async {

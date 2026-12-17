@@ -242,5 +242,27 @@ void main() {
         isNotNull,
       );
     });
+    test('tiklash paytida tozalangan savat qayta tiklanmaydi', () async {
+      SharedPreferences.setMockInitialValues({
+        'cart_v1': _savedCart('r1', {'p1': 2}),
+      });
+      final c = ProviderContainer(
+        overrides: [
+          deliveryRepositoryProvider.overrideWithValue(_OfflineRepo()),
+        ],
+      );
+      addTearDown(c.dispose);
+      final cart = c.read(cartProvider.notifier);
+      // Tiklash tugashidan oldin foydalanuvchi savatni tozalaydi.
+      cart.add(_rest('r2'), _prod('x', restaurantId: 'r2'));
+      cart.clear();
+      await pumpEventQueue();
+
+      expect(c.read(cartProvider).isEmpty, isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getString('cart_v1'),
+        isNull,
+      );
+    });
   });
 }

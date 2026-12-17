@@ -284,4 +284,26 @@ void main() {
       expect(container.read(cartProvider).quantityOf('p1'), 2);
     });
   });
+
+  group('Hamkor: mahsulotni tahrirlash', () {
+    test("RLS rad etsa (0 qator) xato ko'rsatiladi, jim o'tib ketmaydi",
+        () async {
+      server.handler = (_) => (200, <Object>[]);
+      final repo = DeliveryRepository(client);
+      await expectLater(
+        repo.updateProduct('p1', {'is_available': false}),
+        throwsA(isA<Exception>()),
+      );
+      await expectLater(repo.deleteProduct('p1'), throwsA(isA<Exception>()));
+    });
+
+    test('ruxsat bo\'lsa xatosiz saqlanadi', () async {
+      server.handler = (_) => (200, [
+        {'id': 'p1'},
+      ]);
+      await DeliveryRepository(client)
+          .updateProduct('p1', {'is_available': false});
+      expect(server.requests.single.resource, 'products');
+    });
+  });
 }
