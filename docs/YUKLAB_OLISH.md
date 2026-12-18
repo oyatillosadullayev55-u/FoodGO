@@ -1,6 +1,6 @@
 # OsonGo ilovalarini yuklab olish
 
-Versiya: **v1.0.0-beta.5** (sinov versiyasi)
+Versiya: **v1.0.0-beta.6** (sinov versiyasi)
 
 Har kim faqat o'ziga kerakli ilovani o'rnatadi. Ilovalar bir-biri bilan
 bog'langan: mijoz buyurtma bersa, do'kon, kuryer va usta uni darhol o'z
@@ -13,12 +13,12 @@ ilovasida ko'radi.
 
 | Ilova | Kim uchun | Zamonaviy telefon | Eski telefon | Hajmi |
 |---|---|---|---|---|
-| **OsonGo** | Mijozlar | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-customer-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-customer-armv7.apk) | ~10 MB |
-| **OsonGo Restoran** | Restoran egalari | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-restaurant-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-restaurant-armv7.apk) | ~10 MB |
-| **OsonGo Magazin** | Magazin egalari | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-shop-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-shop-armv7.apk) | ~10 MB |
-| **OsonGo Usta** | Ustalar | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-master-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-master-armv7.apk) | ~10 MB |
-| **OsonGo Kuryer** | Kuryerlar | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-courier-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-courier-armv7.apk) | ~10 MB |
-| **OsonGo Admin** | Administrator | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-admin-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.5/OsonGo-admin-armv7.apk) | ~10 MB |
+| **OsonGo** | Mijozlar | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-customer-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-customer-armv7.apk) | ~10 MB |
+| **OsonGo Restoran** | Restoran egalari | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-restaurant-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-restaurant-armv7.apk) | ~10 MB |
+| **OsonGo Magazin** | Magazin egalari | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-shop-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-shop-armv7.apk) | ~10 MB |
+| **OsonGo Usta** | Ustalar | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-master-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-master-armv7.apk) | ~10 MB |
+| **OsonGo Kuryer** | Kuryerlar | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-courier-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-courier-armv7.apk) | ~10 MB |
+| **OsonGo Admin** | Administrator | [arm64](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-admin-arm64.apk) | [armv7](https://github.com/oyatillosadullayev55-u/FoodGO/releases/download/v1.0.0-beta.6/OsonGo-admin-armv7.apk) | ~10 MB |
 
 Barcha fayllar bitta sahifada: [Releases](https://github.com/oyatillosadullayev55-u/FoodGO/releases).
 
@@ -42,20 +42,20 @@ rangi bilan turadi.
 
 Batafsil: [foydalanuvchi qo'llanmasi](QOLLANMA.md).
 
-## Bu versiyada nima yangi (beta.5)
+## Bu versiyada nima yangi (beta.6)
 
-- **Xavfsizlik:** do'kon egaligi faqat hisob bo'yicha beriladi, kuryer
-  mijoz telefoni va manzilini buyurtmani olgandan keyingina ko'radi.
-- **Xatolar tuzatildi:**
-  - restoran/magazin panelida ruxsat bo'lmasa, mahsulotni saqlash yoki
-    o'chirish endi "ruxsat yo'q" deb aytadi (avval jim o'tib ketardi);
-  - ilova ochilayotganda tozalangan savat endi qaytib chiqmaydi;
-  - takroriy buyurtma, mehmon savati va qidiruvdagi xatolar.
-- **Dizayn:** tungi rejimda matnlar aniqroq, tugmalar kattaroq (48 px),
-  miqdor tugmalari ekran o'quvchida ishlaydi.
+Telefonda (Infinix X6525) sinovdan keyin tuzatildi:
 
-Oldingi versiya (beta.4): Figma dizayni (restoranlar, savat, buyurtma
-berish, profil, kirish).
+- Server javob bermasa, "Yuklanmoqda..." yarim daqiqa osilib turmaydi:
+  ~7 soniyada "Serverga ulanib bo'lmadi. Internetni tekshiring" xabari va
+  qayta urinish chiqadi (avval internet bor bo'lsa ham "Internet bilan
+  aloqa yo'q" deyilardi).
+- Bosh sahifada "Ommabop xizmat va taomlar" ostida bo'sh joy qolmaydi:
+  yuklanish, xato yoki "faol do'kon yo'q" xabari ko'rsatiladi.
+
+Oldingi versiya (beta.5): xavfsizlik (kuryer mijoz ma'lumotini buyurtmani
+olgandan keyin ko'radi), mahsulotni saqlash/o'chirishdagi jim xato va savat
+tiklanishidagi xato tuzatildi, tungi rejim va 48 px tugmalar.
 
 ## Bilish kerak
 
@@ -68,5 +68,5 @@ berish, profil, kirish).
 - **Server hozir ishlamayapti.** Supabase loyihasi to'xtatilgan, shuning
   uchun ilovalar ochiladi, lekin ma'lumot yuklanmaydi. Server qayta yoqilgach,
   ilovani qayta o'rnatish shart emas.
-- Oldingi versiya o'rnatilgan bo'lsa, beta.5 ni ustidan o'rnating: ma'lumotlar
+- Oldingi versiya o'rnatilgan bo'lsa, beta.6 ni ustidan o'rnating: ma'lumotlar
   (savat, sevimlilar) saqlanib qoladi.
