@@ -128,6 +128,8 @@ List<Override> _common({
   Override? order,
   Override? orderStatus,
   Override? lines,
+  Override? storesOverride,
+  Override? mastersOverride,
 }) => [
   supabaseProvider.overrideWithValue(client),
   profileProvider.overrideWith((ref) => user),
@@ -141,11 +143,12 @@ List<Override> _common({
       _ => foodCategories,
     },
   ),
-  storesProvider.overrideWith(
-    (ref, args) => args.kind == 'shop' ? [shop] : (stores ?? restaurants),
-  ),
+  storesOverride ??
+      storesProvider.overrideWith(
+        (ref, args) => args.kind == 'shop' ? [shop] : (stores ?? restaurants),
+      ),
   shopProductsProvider.overrideWith((ref, category) => shopProducts),
-  mastersProvider.overrideWith((ref, category) => masters),
+  mastersOverride ?? mastersProvider.overrideWith((ref, category) => masters),
   masterProvider.overrideWith((ref, id) => masters.first),
   masterReviewsProvider.overrideWith((ref, id) => <Review>[]),
   myServiceRequestsProvider.overrideWith(
@@ -1156,6 +1159,46 @@ void main() {
       await tester.pump();
       expect(calls, 2);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    "mijoz: server javob bermasa 'Ommabop' ostida xabar va qayta urinish",
+    (tester) async {
+      final client = (await tester.runAsync(_signedInClient))!;
+      var calls = 0;
+      await pumpScreen(
+        tester,
+        overrides: _common(
+          client: client,
+          storesOverride: storesProvider.overrideWith((ref, args) {
+            calls++;
+            throw Exception('SocketException: Failed host lookup');
+          }),
+          mastersOverride: mastersProvider.overrideWith(
+            (ref, category) => throw Exception('SocketException: refused'),
+          ),
+        ),
+        routes: customerRoutes(),
+        route: AppRoutes.customerHome,
+      );
+
+      final message = find.text(
+        "Serverga ulanib bo'lmadi. Internetni tekshiring. "
+        'Qayta urinish uchun bosing.',
+      );
+      await tester.scrollUntilVisible(
+        message,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(message, findsOneWidget);
+      final before = calls;
+      await tester.tap(message);
+      await settle(tester);
+      expect(calls, greaterThan(before));
+      expect(tester.takeException(), isNull);
+      await closeScreen(tester);
     },
   );
 }

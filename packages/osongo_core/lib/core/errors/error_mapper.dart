@@ -28,12 +28,20 @@ bool isNetworkError(Object error) {
       text.contains('network is unreachable');
 }
 
+/// Server manzili topilmadi (DNS). Telefonda bu tekshiruv ~7 soniya oladi,
+/// darhol qayta urinish odatda yordam bermaydi.
+bool isHostLookupError(Object error) =>
+    error.toString().toLowerCase().contains('failed host lookup');
+
 /// Riverpod uchun qayta urinish: faqat tarmoq xatosida, ko'pi bilan 2 marta
 /// (1 va 2 soniyadan keyin). Ruxsat, ma'lumot yoki baza tuzilishi xatosida
 /// qayta urinish foyda bermaydi: foydalanuvchi darhol xabar va "Qayta urinish"
 /// tugmasini ko'radi.
 Duration? appRetry(int retryCount, Object error) {
   if (retryCount >= 2 || !isNetworkError(error)) return null;
+  // Manzil topilmasa har urinish ~7 soniya kutadi: foydalanuvchi "Yuklanmoqda"
+  // ni yarim daqiqa ko'rmasin, xabar va "Qayta urinish" darhol chiqsin.
+  if (isHostLookupError(error)) return null;
   return Duration(seconds: 1 << retryCount);
 }
 
@@ -133,6 +141,9 @@ String friendlyError(Object error) {
     return error.message.isNotEmpty
         ? error.message
         : "Ma'lumotlarni olishda xatolik yuz berdi";
+  }
+  if (isHostLookupError(error)) {
+    return "Serverga ulanib bo'lmadi. Internetni tekshiring";
   }
   if (isNetworkError(error)) return "Internet bilan aloqa yo'q";
   return 'Kutilmagan xatolik yuz berdi';

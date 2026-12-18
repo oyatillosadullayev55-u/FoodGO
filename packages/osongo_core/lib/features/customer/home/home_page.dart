@@ -84,6 +84,7 @@ class HomePage extends ConsumerWidget {
                 SizedBox(height: 12),
                 _FeaturedRestaurant(),
                 _FeaturedMaster(),
+                _PopularFallback(),
                 SizedBox(height: 12),
                 _SectionTitle(
                   'Ommabop mahsulotlar',
@@ -1136,6 +1137,43 @@ class _PopularHeading extends ConsumerWidget {
       subtitle: "${region}da hozir mashhur",
       action: 'Barchasi',
       route: AppRoutes.restaurants,
+    );
+  }
+}
+
+/// Restoran ham, usta ham yo'q bo'lsa sarlavha ostida bo'sh joy qolmasin:
+/// yuklanish, xato (qayta urinish bilan) yoki bo'sh holat ko'rsatiladi.
+class _PopularFallback extends ConsumerWidget {
+  const _PopularFallback();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stores = ref.watch(storesProvider(_restaurantArgs));
+    final masters = ref.watch(mastersProvider(null));
+    final hasAny = (stores.asData?.value.isNotEmpty ?? false) ||
+        (masters.asData?.value.isNotEmpty ?? false);
+    if (hasAny) return const SizedBox.shrink();
+
+    final loading = stores.isLoading || masters.isLoading;
+    final error = stores.hasError
+        ? stores.error
+        : (masters.hasError ? masters.error : null);
+    final failed = error != null && !loading;
+    return SoftCard(
+      onTap: failed
+          ? () {
+              ref.invalidate(storesProvider(_restaurantArgs));
+              ref.invalidate(mastersProvider(null));
+            }
+          : () => context.push(AppRoutes.restaurants),
+      child: Text(
+        failed
+            ? "${friendlyError(error)}. Qayta urinish uchun bosing."
+            : loading
+            ? 'Yuklanmoqda...'
+            : "Hozircha bu hududda faol do'kon yoki usta yo'q",
+        style: const TextStyle(color: AppColors.grey, fontSize: 13),
+      ),
     );
   }
 }

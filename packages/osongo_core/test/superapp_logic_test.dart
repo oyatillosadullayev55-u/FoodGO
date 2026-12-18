@@ -288,7 +288,7 @@ void main() {
 
   group('Xatolar va yo\'naltirish', () {
     test('faqat tarmoq xatosi 2 martagacha qayta uriniladi', () {
-      final network = Exception('ClientException: Failed host lookup');
+      final network = Exception('ClientException: Connection refused');
       expect(appRetry(0, network), const Duration(seconds: 1));
       expect(appRetry(1, network), const Duration(seconds: 2));
       expect(appRetry(2, network), isNull);
@@ -300,6 +300,17 @@ void main() {
         isNull,
       );
       expect(friendlyError(network), "Internet bilan aloqa yo'q");
+    });
+
+    test("server manzili topilmasa qayta urinilmaydi, aniq xabar chiqadi", () {
+      // Telefonda (Infinix) har DNS urinishi ~7 s: 3 urinish = yarim daqiqa
+      // "Yuklanmoqda". Endi xato darhol ko'rsatiladi.
+      final dns = Exception(
+        "ClientException with SocketException: Failed host lookup: 'x.supabase.co'",
+      );
+      expect(isNetworkError(dns), isTrue);
+      expect(appRetry(0, dns), isNull);
+      expect(friendlyError(dns), "Serverga ulanib bo'lmadi. Internetni tekshiring");
     });
 
     test("har bir ilova o'z bosh sahifasiga boradi", () {
